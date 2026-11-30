@@ -1,7 +1,7 @@
 using AuctionApi.DTOs;
-using SimpleAuctions.Repositories;
+using AuctionApi.Repositories;
 
-namespace SimpleAuctions.Endpoints;
+namespace AuctionApi.Endpoints;
 
 public static class AdminEndpoints
 {

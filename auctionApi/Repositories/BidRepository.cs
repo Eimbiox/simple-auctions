@@ -1,10 +1,11 @@
 using MySqlConnector;
 using AuctionApi.Models;
 using AuctionApi.Rules;
+using AuctionApi.Repositories.Interfaces;
 
 namespace AuctionApi.Repositories;
 
-public class BidRepository(IConfiguration configuration)
+public class BidRepository(IConfiguration configuration) : IBidRepository
 {
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
