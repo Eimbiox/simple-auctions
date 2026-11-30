@@ -23,7 +23,7 @@ public static class UserEndpoints
             string hash = hasher.HashPassword(user, data.Password);
             try
             {
-                user = await repository.Create(email, hash);
+                user = await repository.CreateAsync(email, hash);
                 return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
             }
             catch (MySqlException ex) when (ex.Number == 1062)
@@ -37,7 +37,7 @@ public static class UserEndpoints
             int? userId = context.Session.GetInt32("UserId");
             if (userId is null) return Results.Unauthorized();
             if (id != userId) return Results.StatusCode(403);
-            var user = await repository.GetById(id);
+            var user = await repository.GetByIdAsync(id);
             return user is null ? Results.NotFound() : Results.Ok(new UserResponseDto(user.Id, user.Email));
         });
     }

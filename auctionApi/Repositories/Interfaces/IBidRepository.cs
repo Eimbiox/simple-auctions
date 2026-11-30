@@ -4,6 +4,6 @@ namespace AuctionApi.Repositories.Interfaces;
 
 public interface IBidRepository
 {
-    Task<List<Bid>> GetByAuction(int auctionId);
-    Task<(Bid? Bid, string? Error, bool Found)> Create(int auctionId, decimal amount, int buyerId);
+    Task<List<Bid>> GetByAuctionAsync(int auctionId);
+    Task<(Bid? Bid, string? Error, bool Found)> CreateAsync(int auctionId, decimal amount, int buyerId);
 }

@@ -10,7 +10,7 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
-    public async Task<List<Bid>> GetByAuction(int auctionId)
+    public async Task<List<Bid>> GetByAuctionAsync(int auctionId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -28,7 +28,7 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
         return bids;
     }
 
-    public async Task<(Bid? Bid, string? Error, bool Found)> Create(int auctionId, decimal amount, int buyerId)
+    public async Task<(Bid? Bid, string? Error, bool Found)> CreateAsync(int auctionId, decimal amount, int buyerId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();

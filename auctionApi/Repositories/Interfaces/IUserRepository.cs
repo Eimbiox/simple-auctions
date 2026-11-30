@@ -4,7 +4,7 @@ namespace AuctionApi.Repositories.Interfaces;
 
 public interface IUserRepository
 {
-    Task<User?> GetByEmail(string email);
-    Task<User?> GetById(int id);
-    Task<User> Create(string email, string passwordHash);
+    Task<User?> GetByEmailAsync(string email);
+    Task<User?> GetByIdAsync(int id);
+    Task<User> CreateAsync(string email, string passwordHash);
 }

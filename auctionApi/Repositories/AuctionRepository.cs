@@ -9,7 +9,7 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
-    public async Task<List<Auction>> GetAll()
+    public async Task<List<Auction>> GetAllAsync()
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -22,7 +22,7 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         return auctions;
     }
 
-    public async Task<Auction?> GetById(int id)
+    public async Task<Auction?> GetByIdAsync(int id)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
@@ -33,7 +33,7 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         return await reader.ReadAsync() ? ReadAuction(reader) : null;
     }
 
-    public async Task<Auction> Create(string name, DateTimeOffset endTime, int sellerId)
+    public async Task<Auction> CreateAsync(string name, DateTimeOffset endTime, int sellerId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();

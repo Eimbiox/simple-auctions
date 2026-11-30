@@ -9,12 +9,12 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (IAuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        group.MapGet("", async (IAuctionRepository repository) => Results.Ok(await repository.GetAllAsync()));
         group.MapGet("/{id:int}", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
         {
-            var auction = await auctions.GetById(id);
+            var auction = await auctions.GetByIdAsync(id);
             if (auction is null) return Results.NotFound();
-            var history = await bids.GetByAuction(id);
+            var history = await bids.GetByAuctionAsync(id);
             bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
@@ -32,7 +32,7 @@ public static class AuctionEndpoints
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
                 || data.EndTime <= DateTimeOffset.UtcNow || data.EndTime.Year < 1000)
                 return Results.BadRequest(new { message = "Name (1–200 characters) and a future endTime are required." });
-            var auction = await repository.Create(data.Name.Trim(), data.EndTime, sellerId.Value);
+            var auction = await repository.CreateAsync(data.Name.Trim(), data.EndTime, sellerId.Value);
             return Results.Created($"/api/auctions/{auction.Id}", auction);
         });
     }

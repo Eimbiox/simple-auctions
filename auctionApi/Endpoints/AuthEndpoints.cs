@@ -17,7 +17,7 @@ public static class AuthEndpoints
             if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
                 || data.Email.Length > 254 || data.Password.Length > 128)
                 return Results.BadRequest(new { message = "Email and password are required." });
-            var user = await repository.GetByEmail(data.Email.Trim().ToLowerInvariant());
+            var user = await repository.GetByEmailAsync(data.Email.Trim().ToLowerInvariant());
             if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
                 == PasswordVerificationResult.Failed)
                 return Results.Unauthorized();
@@ -29,7 +29,7 @@ public static class AuthEndpoints
         {
             int? id = context.Session.GetInt32("UserId");
             if (id is null) return Results.Unauthorized();
-            var user = await repository.GetById(id.Value);
+            var user = await repository.GetByIdAsync(id.Value);
             return user is null ? Results.Unauthorized()
                 : Results.Ok(new { authenticated = true, user = new UserResponseDto(user.Id, user.Email) });
         });

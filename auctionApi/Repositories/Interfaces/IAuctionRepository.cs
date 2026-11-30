@@ -4,7 +4,7 @@ namespace AuctionApi.Repositories.Interfaces;
 
 public interface IAuctionRepository
 {
-    Task<List<Auction>> GetAll();
-    Task<Auction?> GetById(int id);
-    Task<Auction> Create(string name, DateTimeOffset endTime, int sellerId);
+    Task<List<Auction>> GetAllAsync();
+    Task<Auction?> GetByIdAsync(int id);
+    Task<Auction> CreateAsync(string name, DateTimeOffset endTime, int sellerId);
 }
