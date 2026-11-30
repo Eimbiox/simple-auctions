@@ -1,4 +1,4 @@
-namespace SimpleAuctions.Rules;
+namespace AuctionApi.Rules;
 
 public static class BidRules
 {

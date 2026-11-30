@@ -1,8 +1,8 @@
 using MySqlConnector;
-using SimpleAuctions.Models;
-using SimpleAuctions.Rules;
+using AuctionApi.Models;
+using AuctionApi.Rules;
 
-namespace SimpleAuctions.Repositories;
+namespace AuctionApi.Repositories;
 
 public class BidRepository(IConfiguration configuration)
 {

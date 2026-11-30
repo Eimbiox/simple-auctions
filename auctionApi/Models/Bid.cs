@@ -1,3 +1,3 @@
-namespace SimpleAuctions.Models;
+namespace AuctionApi.Models;
 
 public record Bid(int Id, decimal Amount, DateTimeOffset Time, int BuyerId, int AuctionId);

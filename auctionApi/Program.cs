@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Identity;
-using SimpleAuctions.Endpoints;
-using SimpleAuctions.Models;
-using SimpleAuctions.Repositories;
+using AuctionApi.Endpoints;
+using AuctionApi.Models;
+using AuctionApi.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<UserRepository>();
@@ -11,7 +11,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
-    options.Cookie.Name = "SimpleAuctions.Session";
+    options.Cookie.Name = "AuctionApi.Session";
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
     options.Cookie.SameSite = SameSiteMode.Strict;

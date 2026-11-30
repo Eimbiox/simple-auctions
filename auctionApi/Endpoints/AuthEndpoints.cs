@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Identity;
-using SimpleAuctions.DTOs;
-using SimpleAuctions.Models;
-using SimpleAuctions.Repositories;
+using AuctionApi.DTOs;
+using AuctionApi.Models;
+using AuctionApi.Repositories;
 
-namespace SimpleAuctions.Endpoints;
+namespace AuctionApi.Endpoints;
 
 public static class AuthEndpoints
 {
@@ -35,7 +35,7 @@ public static class AuthEndpoints
         group.MapDelete("", (HttpContext context) =>
         {
             context.Session.Clear();
-            context.Response.Cookies.Delete("SimpleAuctions.Session");
+            context.Response.Cookies.Delete("AuctionApi.Session");
             return Results.NoContent();
         });
     }

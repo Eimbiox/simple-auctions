@@ -1,7 +1,7 @@
 using MySqlConnector;
-using SimpleAuctions.Models;
+using AuctionApi.Models;
 
-namespace SimpleAuctions.Repositories;
+namespace AuctionApi.Repositories;
 
 public class UserRepository(IConfiguration configuration)
 {

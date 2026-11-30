@@ -1,11 +1,11 @@
 using System.Net.Mail;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
-using SimpleAuctions.DTOs;
-using SimpleAuctions.Models;
-using SimpleAuctions.Repositories;
+using AuctionApi.DTOs;
+using AuctionApi.Models;
+using AuctionApi.Repositories;
 
-namespace SimpleAuctions.Endpoints;
+namespace AuctionApi.Endpoints;
 
 public static class UserEndpoints
 {
