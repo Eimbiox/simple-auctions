@@ -13,7 +13,7 @@ Vi säljer **begagnad elektronik**.
 
 ## Roller
 - Det finns två roller: användare och admin.
-- Admin-konton skapas av oss i seed-skriptet (kolumnen `is_admin`). Det går inte att bli admin via API:et.
+- Admin är en egen typ av konto och lagras i tabellen admins. Admin-konton skapas av oss i seed-skriptet. Det går inte att bli admin via API:et.
 - Admin loggar in på samma sätt som andra användare.
 
 ## Auktioner
