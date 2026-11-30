@@ -26,3 +26,17 @@ CREATE TABLE IF NOT EXISTS bids (
     FOREIGN KEY (auction_id) REFERENCES auctions(id),
     INDEX auction_amount (auction_id, amount)
 ) ENGINE=InnoDB;
+
+-- Admins är egna konton, skilda från vanliga användare (se Models/Admin.cs).
+CREATE TABLE IF NOT EXISTS admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    email VARCHAR(254) NOT NULL UNIQUE,
+    password_hash VARCHAR(512) NOT NULL
+) ENGINE=InnoDB;
+
+-- Testadmin. E-post admin@example.com, lösenord Admin123!
+-- Bara för utveckling och test, byt lösenord innan driftsättning.
+INSERT IGNORE INTO admins (email, password_hash) VALUES (
+    'admin@example.com',
+    'AQAAAAIAAYagAAAAEG5+166xeR+RGI27HpZdTRL8qg0hMqr9LKe4G4JdOHCQOct3/JSuxik+jycQXeLnTQ=='
+);
