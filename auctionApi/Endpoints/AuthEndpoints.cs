@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories;
+using AuctionApi.Repositories.Interfaces;
 
 namespace AuctionApi.Endpoints;
 
@@ -10,7 +11,7 @@ public static class AuthEndpoints
     public static void MapAuthEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auth/login");
-        group.MapPost("", async (LoginDto data, HttpContext context, UserRepository repository,
+        group.MapPost("", async (LoginDto data, HttpContext context, IUserRepository repository,
             IPasswordHasher<User> hasher) =>
         {
             if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
@@ -24,7 +25,7 @@ public static class AuthEndpoints
             context.Session.SetInt32("UserId", user.Id);
             return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });
         });
-        group.MapGet("", async (HttpContext context, UserRepository repository) =>
+        group.MapGet("", async (HttpContext context, IUserRepository repository) =>
         {
             int? id = context.Session.GetInt32("UserId");
             if (id is null) return Results.Unauthorized();

@@ -2,11 +2,13 @@ using Microsoft.AspNetCore.Identity;
 using AuctionApi.Endpoints;
 using AuctionApi.Models;
 using AuctionApi.Repositories;
+using AuctionApi.Repositories.Interfaces;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddScoped<UserRepository>();
-builder.Services.AddScoped<AuctionRepository>();
-builder.Services.AddScoped<BidRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IAuctionRepository, AuctionRepository>();
+builder.Services.AddScoped<IBidRepository, BidRepository>();
+builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>

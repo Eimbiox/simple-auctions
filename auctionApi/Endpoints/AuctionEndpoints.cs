@@ -1,5 +1,6 @@
 using AuctionApi.DTOs;
 using AuctionApi.Repositories;
+using AuctionApi.Repositories.Interfaces;
 
 namespace AuctionApi.Endpoints;
 
@@ -8,8 +9,8 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (AuctionRepository repository) => Results.Ok(await repository.GetAll()));
-        group.MapGet("/{id:int}", async (int id, AuctionRepository auctions, BidRepository bids) =>
+        group.MapGet("", async (IAuctionRepository repository) => Results.Ok(await repository.GetAll()));
+        group.MapGet("/{id:int}", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
         {
             var auction = await auctions.GetById(id);
             if (auction is null) return Results.NotFound();
@@ -24,7 +25,7 @@ public static class AuctionEndpoints
                 bids = history
             });
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionRepository repository) =>
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, IAuctionRepository repository) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
