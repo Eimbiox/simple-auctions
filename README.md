@@ -6,7 +6,7 @@ En liten startpunkt för kursprojektet i **Test, integration, leverans**. C#/.NE
 
 Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (exempelvis MySQL 8.4).
 
-1. Klona repositoryt och gå till projektmappen.
+1. Klona repositoryt.
 2. Kör `Database/script.sql` i din SQL-klient. Skriptet skapar databas och tabeller utan att radera befintlig data.
 3. Skapa ett separat databaskonto. Kör med ett administratörskonto och välj ett eget lösenord:
 
@@ -17,9 +17,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON simple_auctions.* TO 'auctionuser'@'loca
 
 Anpassa host om MySQL körs i exempelvis Docker.
 
-4. Konfigurera lokal anslutning från projektmappen:
+4. Konfigurera lokal anslutning från API-mappen `auctionApi/`:
 
 ```bash
+cd auctionApi
 dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=byt-till-eget-losenord;"
 dotnet run
 ```
@@ -30,6 +31,7 @@ API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen
 
 | Del | Ansvar |
 | --- | --- |
+| `auctionApi/` | API-projektet (allt nedan utom `Database/`) |
 | `Program.cs` | Konfiguration, DI, session och registrering av endpoints |
 | `Models/` | User, Auction och Bid som records |
 | `DTOs/` | Data in till API:et och användarsvar utan lösenordshash |

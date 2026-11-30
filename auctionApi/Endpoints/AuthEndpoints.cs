@@ -1,0 +1,43 @@
+using Microsoft.AspNetCore.Identity;
+using AuctionApi.DTOs;
+using AuctionApi.Models;
+using AuctionApi.Repositories;
+using AuctionApi.Repositories.Interfaces;
+
+namespace AuctionApi.Endpoints;
+
+public static class AuthEndpoints
+{
+    public static void MapAuthEndpoints(this WebApplication app)
+    {
+        var group = app.MapGroup("/api/auth/login");
+        group.MapPost("", async (LoginDto data, HttpContext context, IUserRepository repository,
+            IPasswordHasher<User> hasher) =>
+        {
+            if (string.IsNullOrWhiteSpace(data.Email) || string.IsNullOrEmpty(data.Password)
+                || data.Email.Length > 254 || data.Password.Length > 128)
+                return Results.BadRequest(new { message = "Email and password are required." });
+            var user = await repository.GetByEmailAsync(data.Email.Trim().ToLowerInvariant());
+            if (user is null || hasher.VerifyHashedPassword(user, user.PasswordHash, data.Password)
+                == PasswordVerificationResult.Failed)
+                return Results.Unauthorized();
+            context.Session.Clear();
+            context.Session.SetInt32("UserId", user.Id);
+            return Results.Ok(new { user = new UserResponseDto(user.Id, user.Email) });
+        });
+        group.MapGet("", async (HttpContext context, IUserRepository repository) =>
+        {
+            int? id = context.Session.GetInt32("UserId");
+            if (id is null) return Results.Unauthorized();
+            var user = await repository.GetByIdAsync(id.Value);
+            return user is null ? Results.Unauthorized()
+                : Results.Ok(new { authenticated = true, user = new UserResponseDto(user.Id, user.Email) });
+        });
+        group.MapDelete("", (HttpContext context) =>
+        {
+            context.Session.Clear();
+            context.Response.Cookies.Delete("AuctionApi.Session");
+            return Results.NoContent();
+        });
+    }
+}
