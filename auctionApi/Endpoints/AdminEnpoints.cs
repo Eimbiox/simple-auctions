@@ -1,4 +1,4 @@
-using SimpleAuctions.DTOs;
+using AuctionApi.DTOs;
 using SimpleAuctions.Repositories;
 
 namespace SimpleAuctions.Endpoints;
