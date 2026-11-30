@@ -40,7 +40,7 @@ Vi testar varje regel på den lägsta nivå som kan upptäcka felet.
 Automatiserade databastester körs bara mot den separata databasen `simple_auctions_test`, aldrig mot den riktiga.
 
 - **Miljö:** .NET 10 och MySQL 8.4. Lokalt startas MySQL med docker-compose (planerat). I CI körs MySQL som en tjänst i GitHub Actions.
-- **Användare:** en admin, en säljare och två köpare, alla påhittade.
+- **Användare:** en admin, en säljare och två köpare, alla påhittade. Testadmin skapas av testskriptet och används bara i testdatabasen.
 - **Auktioner:** minst en per status, och avslutade med inga, ett och flera bud.
 - **Bud:** värden vid gränserna, till exempel startpris, minsta höjning (20 kr) och maxbelopp (1 000 000 kr).
 - **Återställning:** `Database/test-script.sql` återskapar testdatabasen. Den har i dag användare och admin men behöver en andra köpare, auktioner och bud.
