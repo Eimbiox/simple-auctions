@@ -27,4 +27,22 @@ public class AuctionServiceTests
         Assert.NotNull(error);
         await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default, default);
     }
+    
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    [InlineData(-1)]
+    public async Task CreateAuctionAsync_ReturnsError_WhenDurationIsOutsideRange(int durationDays)
+    {
+        var repo = Substitute.For<IAuctionRepository>();
+        var service = new AuctionService(repo);
+
+        var (auction, error) = await service.CreateAuctionAsync(
+            "Skateboard", "Splitter ny", 200, "Övrigt", durationDays, sellerId: 2);
+        
+        Assert.Null(auction);
+        Assert.NotNull(error);
+        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default, default);
+
+    }
 }
