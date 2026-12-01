@@ -13,6 +13,7 @@ public class AuctionService(IAuctionRepository repository)
         string name, string description, decimal startPrice, string category, int durationDays, int sellerId)
     {
         if(startPrice < 1) return (null, "Startpriset får inte vara under 1 kr");
+        if(durationDays < 1 || durationDays > 7 ) return (null, "Ogiltig auktions längd");
 
         throw new NotImplementedException();
     }
