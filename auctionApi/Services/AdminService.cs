@@ -18,7 +18,23 @@ public class AdminService
 
     public async Task<Admin?> LoginAsAdminAsync(string email, string password)
     {
-        return await Repo.GetAdminByEmailAsync(email);
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return null;
+        }
+
+        var admin =  await Repo.GetAdminByEmailAsync(email);
+        if (admin == null)
+        {
+            return null;
+        }
+        
+        if (Hasher.VerifyHashedPassword(admin, admin.PasswordHash, password) == PasswordVerificationResult.Failed)
+        {
+            return null;
+        }
+
+        return admin;
     }
 
 }
