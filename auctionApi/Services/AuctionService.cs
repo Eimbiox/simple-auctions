@@ -9,9 +9,11 @@ public class AuctionService(IAuctionRepository repository)
     private readonly IAuctionRepository repository = repository;
 
     // Validerar en ny auktion. Returnerar (auktion, null) om den skapades, annars (null, felmeddelande).
-    public Task<(Auction? Auction, string? Error)> CreateAuctionAsync(
+    public async Task<(Auction? Auction, string? Error)> CreateAuctionAsync(
         string name, string description, decimal startPrice, string category, int durationDays, int sellerId)
     {
+        if(startPrice < 1) return (null, "Startpriset får inte vara under 1 kr");
+
         throw new NotImplementedException();
     }
 }
