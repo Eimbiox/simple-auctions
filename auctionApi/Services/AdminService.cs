@@ -18,7 +18,7 @@ public class AdminService
 
     public async Task<Admin?> LoginAsAdminAsync(string email, string password)
     {
-        return null;
+        return await Repo.GetAdminByEmailAsync(email);
     }
 
 }
