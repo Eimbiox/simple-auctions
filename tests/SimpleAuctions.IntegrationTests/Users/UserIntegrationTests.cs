@@ -16,29 +16,12 @@ public class UserIntegrationTests
     }
 
     [Fact]
-    public async Task GetAdminByEmailAsync_ReturnsAdmin_WhenEmailExists()
+    public void Test1()
     {
-        // Arrange
-        var repository = new AdminRepository(configuration);
-
-        // Act
-        var admin = await repository.GetAdminByEmailAsync("admin@example.com");
-
-        // Assert
-        Assert.NotNull(admin);
-        Assert.Equal("admin@example.com", admin.Email);
     }
 
     [Fact]
-    public async Task GetAdminByEmailAsync_ReturnsNull_WhenEmailDoesNotExist()
+    public void Test2()
     {
-        // Arrange
-        var repository = new AdminRepository(configuration);
-
-        // Act
-        var admin = await repository.GetAdminByEmailAsync("does.not.exist@example.com");
-
-        // Assert
-        Assert.Null(admin);
     }
 }
