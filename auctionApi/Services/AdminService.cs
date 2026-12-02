@@ -6,9 +6,9 @@ namespace AuctionApi.Services;
 
 public class AdminService
 {
-    public IAdminRepository Repo {get; private set;} 
+    private IAdminRepository Repo {get; set;}
 
-    public IPasswordHasher<Admin> Hasher {get; private set;} 
+    private IPasswordHasher<Admin> Hasher {get; set;}
 
     public AdminService(IAdminRepository repository, IPasswordHasher<Admin> hasher)
     {
@@ -28,7 +28,7 @@ public class AdminService
         {
             return null;
         }
-        
+
         if (Hasher.VerifyHashedPassword(admin, admin.PasswordHash, password) == PasswordVerificationResult.Failed)
         {
             return null;
