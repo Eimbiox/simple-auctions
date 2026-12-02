@@ -1,0 +1,2 @@
+# Shell-skript måste ha LF-radslut, annars kraschar de i Linux-containern.
+*.sh text eol=lf

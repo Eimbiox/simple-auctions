@@ -7,6 +7,7 @@ services:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Saknas i .env}
       MYSQL_USER: auctionuser
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Saknas i .env}
+      MYSQL_TEST_PASSWORD: ${MYSQL_TEST_PASSWORD:?Saknas i .env}
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
@@ -14,6 +15,7 @@ services:
       - ./Database/script.sql:/docker-entrypoint-initdb.d/01-script.sql:ro
       - ./Database/test-script.sql:/docker-entrypoint-initdb.d/02-test-script.sql:ro
       - ./Database/grants.sql:/docker-entrypoint-initdb.d/03-grants.sql:ro
+      - ./Database/test-user.sh:/docker-entrypoint-initdb.d/04-test-user.sh:ro
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 5s
