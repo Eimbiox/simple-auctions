@@ -9,12 +9,17 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
     private readonly string connectionString = configuration.GetConnectionString("AuctionDatabase")
         ?? throw new InvalidOperationException("Missing ConnectionStrings:AuctionDatabase.");
 
+    private const string Columns = """
+        id, name, description, start_price, category, duration_days,
+        start_time, end_time, cancelled_at, seller_id
+        """;
+
     public async Task<List<Auction>> GetAllAsync()
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, name, end_time, seller_id FROM auctions ORDER BY id;", connection);
+            $"SELECT {Columns} FROM auctions ORDER BY id;", connection);
         await using var reader = await command.ExecuteReaderAsync();
         List<Auction> auctions = [];
         while (await reader.ReadAsync())
@@ -27,28 +32,48 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand(
-            "SELECT id, name, end_time, seller_id FROM auctions WHERE id = @id;", connection);
+            $"SELECT {Columns} FROM auctions WHERE id = @id;", connection);
         command.Parameters.AddWithValue("@id", id);
         await using var reader = await command.ExecuteReaderAsync();
         return await reader.ReadAsync() ? ReadAuction(reader) : null;
     }
 
-    public async Task<Auction> CreateAsync(string name, DateTimeOffset endTime, int sellerId)
+    public async Task<Auction> CreateAsync(string name, string description, decimal startPrice,
+    string category, int durationDays, int sellerId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
-            INSERT INTO auctions (name, end_time, seller_id) VALUES (@name, @end, @seller);
-            """, connection);
+        INSERT INTO auctions (name, description, start_price, category, duration_days, seller_id)
+        VALUES (@name, @description, @startPrice, @category, @durationDays, @seller);
+        """, connection);
         command.Parameters.AddWithValue("@name", name);
-        command.Parameters.AddWithValue("@end", endTime.UtcDateTime);
+        command.Parameters.AddWithValue("@description", description);
+        command.Parameters.AddWithValue("@startPrice", startPrice);
+        command.Parameters.AddWithValue("@category", category);
+        command.Parameters.AddWithValue("@durationDays", durationDays);
         command.Parameters.AddWithValue("@seller", sellerId);
         await command.ExecuteNonQueryAsync();
-        return new Auction(checked((int)command.LastInsertedId), name, endTime.ToUniversalTime(), sellerId);
+        return new Auction(checked((int)command.LastInsertedId), name, description, startPrice,
+            category, durationDays, null, null, null, sellerId);
     }
 
     private static Auction ReadAuction(MySqlDataReader reader) => new(
-        reader.GetInt32("id"), reader.GetString("name"),
-        new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime("end_time"), DateTimeKind.Utc)),
+        reader.GetInt32("id"),
+        reader.GetString("name"),
+        reader.GetString("description"),
+        reader.GetDecimal("start_price"),
+        reader.GetString("category"),
+        reader.GetInt32("duration_days"),
+        ReadUtc(reader, "start_time"),
+        ReadUtc(reader, "end_time"),
+        ReadUtc(reader, "cancelled_at"),
         reader.GetInt32("seller_id"));
+
+    private static DateTimeOffset? ReadUtc(MySqlDataReader reader, string column)
+    {
+        int i = reader.GetOrdinal(column);
+        if (reader.IsDBNull(i)) return null;
+        return new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(i), DateTimeKind.Utc));
+    }
 }
