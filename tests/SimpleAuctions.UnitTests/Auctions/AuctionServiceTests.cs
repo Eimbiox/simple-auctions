@@ -25,7 +25,7 @@ public class AuctionServiceTests
         // Assert
         Assert.Null(auction);
         Assert.NotNull(error);
-        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default, default);
+        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default, default!, default, default);
     }
     
     [Theory]
@@ -42,7 +42,7 @@ public class AuctionServiceTests
         
         Assert.Null(auction);
         Assert.NotNull(error);
-        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default, default);
+        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default, default!, default, default);
 
     }
 }
