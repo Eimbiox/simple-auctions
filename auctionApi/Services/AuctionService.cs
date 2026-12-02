@@ -20,6 +20,7 @@ public class AuctionService(IAuctionRepository repository)
         if(durationDays < MinDurationDays || durationDays > MaxDurationDays ) return (null, $"Längden måste vara {MinDurationDays}–{MaxDurationDays} dagar");
         if(!ValidCategories.Contains(category)) return (null, $"Ogiltig kategori. Giltiga kategorier är: {string.Join(", ", ValidCategories)}.");
 
-        throw new NotImplementedException();
+        var auction = await repository.CreateAsync(name, description, startPrice, category, durationDays, sellerId);
+        return (auction, null);
     }
 }
