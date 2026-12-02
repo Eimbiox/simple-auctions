@@ -182,10 +182,11 @@ API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen
 | --- | --- |
 | `auctionApi/` | API-projektet (allt nedan utom `Database/`) |
 | `Program.cs` | Konfiguration, DI, session och registrering av endpoints |
-| `Models/` | User, Auction och Bid som records |
+| `Models/` | User, Admin, Auction och Bid som records |
 | `DTOs/` | Data in till API:et och användarsvar utan lösenordshash |
 | `Endpoints/` | HTTP, session, grundvalidering och svar |
 | `Repositories/` | Parameteriserad SQL och mappning från MySQL |
+| `Services/` | Logik som kan enhetstestas med mockade repositories, t.ex. `AdminService` |
 | `Rules/BidRules.cs` | Budregler som kan testas utan databas |
 | `Database/script.sql` | Databas och tabeller |
 | `Database/test-script.sql` | Testdatabas med känd testdata |
@@ -200,16 +201,19 @@ En budläggning går från endpoint till BidRepository, som kontrollerar att auk
 | Tabell | Kolumner |
 | --- | --- |
 | users | id, email (unik), password_hash |
+| admins | id, email (unik), password_hash |
 | auctions | id, name, end_time, seller_id |
 | bids | id, amount, time, buyer_id, auction_id |
 
+- **E-postadressen är användarnamnet.** Man registrerar sig och loggar in med e-post och lösenord. Det finns inget separat användarnamn. Startkoden använde redan e-post för inloggning, och uppgiften säger att ett fullständigt kontohanteringssystem inte ingår. E-posten är unik och görs om till små bokstäver utan mellanslag (`Trim().ToLowerInvariant()`) vid både registrering och inloggning.
+- Admin är ett eget konto i tabellen `admins` och loggar in på `POST /api/admin/login`. Admin-konton skapas i SQL-skriptet. Det går inte att bli admin via API:et.
 - Auktioner startar direkt och måste ha namn och en framtida sluttid.
 - Budregel att beloppet får ha högst två decimaler.
 - Inloggning krävs för att skapa auktioner och bud.
 - Alla tider lagras i UTC. Skicka `endTime` som ISO 8601 med `Z` eller explicit offset.
 - Säljare och köpare tas från sessionen. Budets tid sätts av servern.
 - Auktionens status härleds från tiden.
-- Det finns inga startpriser, reservationspriser, dolda bud, adminroller, ändrings-/raderingsfunktioner eller alternativa auktionstyper.
+- Det finns inga startpriser, reservationspriser, dolda bud, ändrings-/raderingsfunktioner eller alternativa auktionstyper.
 
 `GET /api/auctions/{id}` visar även `ended`, `currentPrice`, `winnerId` och `bids`. Pris är `null` före första budet och vinnare är `null` före avslut eller om bud saknas. Dessa värden lagras inte separat.
 
@@ -222,6 +226,7 @@ En budläggning går från endpoint till BidRepository, som kontrollerar att auk
 | POST | /api/auth/login | Logga in |
 | GET | /api/auth/login | Kontrollera inloggning |
 | DELETE | /api/auth/login | Logga ut |
+| POST | /api/admin/login | Logga in som admin |
 | GET | /api/auctions | Lista auktioner |
 | GET | /api/auctions/{id} | Visa auktion, bud och resultat |
 | POST | /api/auctions | Skapa auktion |
@@ -234,7 +239,7 @@ Exempel på request bodies:
 { "email": "seller@example.test", "password": "DemoPassword123!" }
 ```
 
-Samma format används för registrering och inloggning.
+Samma format används för registrering, inloggning och admin-inloggning. `email` är användarnamnet.
 
 ```json
 { "name": "En gammal synt", "endTime": "2030-01-01T12:00:00Z" }
