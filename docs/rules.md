@@ -14,7 +14,9 @@ Vi säljer **begagnad elektronik**.
 ## Roller
 - Det finns två roller: användare och admin.
 - Admin är en egen typ av konto och lagras i tabellen admins. Admin-konton skapas av oss i seed-skriptet. Det går inte att bli admin via API:et.
-- Admin loggar in på samma sätt som andra användare.
+- Admin loggar in på en egen endpoint, `POST /api/admin/login`, med e-post och lösenord. Användare loggar in på `POST /api/auth/login`.
+- Vid lyckad inloggning sparas `AdminId` i sessionen för admin och `UserId` för användare. Endpoints som kräver admin kontrollerar `AdminId`.
+- Admin-login svarar `401` både när e-posten inte finns och när lösenordet är fel, så att det inte går att ta reda på vilka admin-konton som finns. Tom e-post eller tomt lösenord ger `400`.
 
 ## Auktioner
 - Alla inloggade användare får skapa auktioner.
