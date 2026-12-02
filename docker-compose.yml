@@ -1,0 +1,23 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: simple-auctions-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Saknas i .env}
+      MYSQL_USER: auctionuser
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Saknas i .env}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./Database/script.sql:/docker-entrypoint-initdb.d/01-script.sql:ro
+      - ./Database/test-script.sql:/docker-entrypoint-initdb.d/02-test-script.sql:ro
+      - ./Database/grants.sql:/docker-entrypoint-initdb.d/03-grants.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  mysql-data:

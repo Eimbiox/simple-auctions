@@ -4,6 +4,38 @@ En liten startpunkt för kursprojektet i **Test, integration, leverans**. C#/.NE
 
 ## Kom igång
 
+### Med Docker (rekommenderat)
+
+Du behöver .NET 10 SDK och Docker Desktop.
+
+1. Klona repositoryt.
+2. Kopiera `.env.example` till `.env` och fyll i egna lösenord. `.env` checkas aldrig in.
+3. Starta databasen från repots rot:
+
+```bash
+docker compose up -d
+docker compose ps   # vänta tills STATUS är "healthy"
+```
+
+Första gången skapas båda databaserna (`simple_auctions` och `simple_auctions_test`) och kontot `auctionuser` automatiskt från `Database/script.sql`, `Database/test-script.sql` och `Database/grants.sql`.
+
+4. Sätt connection string. Lösenordet ska vara samma som `MYSQL_PASSWORD` i `.env`:
+
+```bash
+cd auctionApi
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=samma-som-i-env;"
+dotnet run
+```
+
+**Efter ändringar i `Database/script.sql`** (eller om du bytt lösenord i `.env`) måste databasen skapas om. Det raderar all lokal data:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+### Utan Docker
+
 Du behöver .NET 10 SDK och MySQL 8.0.16 eller senare (exempelvis MySQL 8.4).
 
 1. Klona repositoryt.
