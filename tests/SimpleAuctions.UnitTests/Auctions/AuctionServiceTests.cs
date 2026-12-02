@@ -43,6 +43,22 @@ public class AuctionServiceTests
         Assert.Null(auction);
         Assert.NotNull(error);
         await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default, default!, default, default);
+    }
 
+    [Theory]
+    [InlineData("Bilar")]
+    [InlineData("")]
+    [InlineData("ljud")]
+    public async Task CreateAuctionAsync_ReturnsError_WhenCategoryIsInvalid(string category)
+    {
+        var repo = Substitute.For<IAuctionRepository>();
+        var service = new AuctionService(repo);
+
+        var (auction, error) = await service.CreateAuctionAsync(
+            "Hörlurar", "Begagnad", 200, category, 5, sellerId: 3);
+        
+        Assert.Null(auction);
+        Assert.NotNull(error);
+        await repo.DidNotReceiveWithAnyArgs().CreateAsync(default!, default!, default, default!, default, default);
     }
 }
