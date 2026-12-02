@@ -4,17 +4,19 @@ Vi använder **engelsk auktion**: man budar öppet, och det högsta budet vinner
 Vi säljer **begagnad elektronik**.
 
 ## Användare
-- Man registrerar sig med e-post, användarnamn och lösenord.
-- E-post och användarnamn måste vara unika.
-- Användarnamn: 3–30 tecken, bokstäver, siffror och understreck.
+- Man registrerar sig med e-post och lösenord.
+- E-posten fungerar som användarnamn. Det finns inget separat användarnamn.
+- E-posten måste vara unik och giltig, högst 254 tecken. Den sparas med små bokstäver och utan mellanslag före och efter.
 - Lösenord: minst 8 och högst 128 tecken.
-- Man loggar in med användarnamn och lösenord.
+- Man loggar in med e-post och lösenord.
 - E-post visas aldrig för andra användare.
 
 ## Roller
 - Det finns två roller: användare och admin.
 - Admin är en egen typ av konto och lagras i tabellen admins. Admin-konton skapas av oss i seed-skriptet. Det går inte att bli admin via API:et.
-- Admin loggar in på samma sätt som andra användare.
+- Admin loggar in på en egen endpoint, `POST /api/admin/login`, med e-post och lösenord. Användare loggar in på `POST /api/auth/login`.
+- Vid lyckad inloggning sparas `AdminId` i sessionen för admin och `UserId` för användare. Endpoints som kräver admin kontrollerar `AdminId`.
+- Admin-login svarar `401` både när e-posten inte finns och när lösenordet är fel, så att det inte går att ta reda på vilka admin-konton som finns. Tom e-post eller tomt lösenord ger `400`.
 
 ## Auktioner
 - Alla inloggade användare får skapa auktioner.
@@ -57,7 +59,7 @@ Vi säljer **begagnad elektronik**.
 - Om det bara finns ett bud vinner det budet.
 - Om auktionen saknar bud finns det ingen vinnare.
 - När auktionen är avslutad ser alla att den är avslutad och slutpriset.
-- Vinnarens användarnamn visas bara för säljaren (och admin).
+- Vem som vann visas bara för säljaren (och admin).
 - Vinnaren ser själv att hen har vunnit, i listan över auktioner hen har budat på.
 - En avbruten auktion har ingen vinnare.
 
@@ -74,7 +76,7 @@ Vi säljer **begagnad elektronik**.
 | Inloggad men saknar behörighet (inte admin, inte säljaren, bud på egen auktion)   | 403 |
 | Data bryter mot en regel (för lågt bud, avslutad auktion, ogiltig längd)          | 400 |
 | Auktionen eller användaren finns inte                                             | 404 |
-| E-post eller användarnamn finns redan                                             | 409 |
+| E-posten finns redan                                                              | 409 |
 
 ## Möjliga förbättringar
 - Planerat startdatum, så att säljaren kan välja när auktionen ska starta.
