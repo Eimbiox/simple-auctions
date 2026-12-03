@@ -60,7 +60,7 @@ public class UserService
             return false;
         }
 
-        if (password.Length > 128)
+        if (password.Length > 128 || password.Length < 8)
         {
             return false;
         }
