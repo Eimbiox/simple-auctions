@@ -7,6 +7,7 @@ namespace AuctionApi.Services;
 public class AuctionService(IAuctionRepository repository)
 {
     private readonly IAuctionRepository repository = repository;
+    private static readonly string[] ValidCategories = ["Mobiler", "Datorer", "Ljud", "Spel", "Kameror", "Övrigt"];
     private const decimal MinStartPrice = 1m;
     private const int MinDurationDays = 1;
     private const int MaxDurationDays = 7;
@@ -17,7 +18,9 @@ public class AuctionService(IAuctionRepository repository)
     {
         if(startPrice < MinStartPrice) return (null, $"Startpriset får inte vara under {MinStartPrice} kr");
         if(durationDays < MinDurationDays || durationDays > MaxDurationDays ) return (null, $"Längden måste vara {MinDurationDays}–{MaxDurationDays} dagar");
+        if(!ValidCategories.Contains(category)) return (null, $"Ogiltig kategori. Giltiga kategorier är: {string.Join(", ", ValidCategories)}.");
 
-        throw new NotImplementedException();
+        var auction = await repository.CreateAsync(name, description, startPrice, category, durationDays, sellerId);
+        return (auction, null);
     }
 }
