@@ -1,5 +1,5 @@
 $kind: collection
-name: "Simple Auctions: bud"
+name: "Simple Auctions: bids"
 variables:
   baseUrl: ""
   baseUrlB: ""

@@ -9,6 +9,6 @@ body:
     }
 scripts:
   - type: afterResponse
-    code: pm.test("Förväntat 400", () => pm.response.to.have.status(400));
+    code: pm.test("Expected 404", () => pm.response.to.have.status(404));
     language: text/javascript
 order: 6000

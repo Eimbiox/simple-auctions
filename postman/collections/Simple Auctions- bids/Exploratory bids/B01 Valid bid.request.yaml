@@ -5,10 +5,13 @@ body:
   type: json
   content: |-
     {
-        "amount": 0
+        "amount":120.00
     }
 scripts:
   - type: afterResponse
-    code: pm.test("Förväntat 400", () => pm.response.to.have.status(400));
+    code: pm.test("Expected 201", () => pm.response.to.have.status(201));
     language: text/javascript
-order: 7000
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+order: 1000
