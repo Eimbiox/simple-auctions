@@ -11,6 +11,7 @@ builder.Services.AddScoped<IAuctionRepository, AuctionRepository>();
 builder.Services.AddScoped<IBidRepository, BidRepository>();
 builder.Services.AddScoped<IAdminRepository, AdminRepository>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<AuctionService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IPasswordHasher<Admin>, PasswordHasher<Admin>>();
@@ -27,7 +28,18 @@ builder.Services.AddSession(options =>
 });
 builder.Services.AddProblemDetails();
 var app = builder.Build();
-app.UseExceptionHandler();
+app.UseExceptionHandler(new ExceptionHandlerOptions
+{
+    StatusCodeSelector = ex =>
+    {
+        if (ex is BadHttpRequestException badRequest)
+        {
+            return badRequest.StatusCode;
+        }
+
+        return 500;
+    }
+});
 app.UseSession();
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
 app.MapUserEndpoints();
