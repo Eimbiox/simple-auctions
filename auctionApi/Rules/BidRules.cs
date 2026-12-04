@@ -14,4 +14,7 @@ public static class BidRules
             return "Amount must have at most two decimal places.";
         return null;
     }
+
+    // Skelett (TDD, steg röd): kontrollerar ännu ingenting. Implementeras i nästa steg.
+    public static BidError? Check(BidContext context) => null;
 }
