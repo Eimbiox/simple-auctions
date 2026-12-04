@@ -1,0 +1,27 @@
+name: .NET
+
+on:
+  push:
+    branches: [ "main", "Dev" ]
+  pull_request:
+    branches: [ "main", "Dev" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore SimpleAuctions.slnx
+
+      - name: Build
+        run: dotnet build SimpleAuctions.slnx --no-restore
+
+      - name: Unit tests
+        run: dotnet test tests/SimpleAuctions.UnitTests --no-build
