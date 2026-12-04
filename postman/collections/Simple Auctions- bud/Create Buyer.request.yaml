@@ -1,0 +1,12 @@
+$kind: http-request
+description: ""
+url: "{{baseUrlB}}/api/users"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "email": "buyer@example.test",
+      "password": "DemoPassword123!"
+    }
+order: 2000
