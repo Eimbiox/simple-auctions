@@ -2,6 +2,7 @@ using System.Net.Mail;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using MySqlConnector;
 
 namespace AuctionApi.Services;
 
@@ -78,7 +79,16 @@ public class UserService
 
         var hash = _hasher.HashPassword(null!, password);
 
-        return await _repo.CreateAsync(email, hash);
+        try
+        {
+            return await _repo.CreateAsync(email, hash);
+        }
+        catch (MySqlException ex) when (ex.Number == 1062)
+        {
+            // 1062 = "Duplicate entry". Någon hann registrera samma e-post
+            // mellan kontrollen ovan och sparandet. Behandla det som "finns redan".
+            return null;
+        }
     }
 
 }

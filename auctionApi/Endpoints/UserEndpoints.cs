@@ -15,7 +15,7 @@ public static class UserEndpoints
 
             if (!service.IsValidEmail(email) || !service.IsValidPassword(password))
             {
-                return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
+                return Results.BadRequest(new { message = "A valid email and password (8–128 characters) are required." });
             }
 
             var user = await service.RegisterAsync(email, password);
