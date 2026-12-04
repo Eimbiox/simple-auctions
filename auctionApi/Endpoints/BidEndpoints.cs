@@ -1,6 +1,7 @@
 using AuctionApi.DTOs;
 using AuctionApi.Repositories;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 
 namespace AuctionApi.Endpoints;
 
@@ -20,7 +21,10 @@ public static class BidEndpoints
             if (buyerId is null) return Results.Unauthorized();
             var result = await repository.CreateAsync(id, data.Amount, buyerId.Value);
             if (!result.Found) return Results.NotFound();
-            if (result.Error is not null) return Results.BadRequest(new { message = result.Error });
+            if (result.Error is not null)
+                return result.Error.Kind == BidErrorKind.OwnAuction
+                    ? Results.Json(new { message = result.Error.Message }, statusCode: 403)
+                    : Results.BadRequest(new { message = result.Error.Message });
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
         });
     }
