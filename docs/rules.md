@@ -26,7 +26,7 @@ Vi säljer **begagnad elektronik**.
 - En ny auktion är **ej startad**. Den startar när säljaren trycker start.
   Då sätts starttiden till "nu" och sluttiden till starttid + längd.
 - Bara säljaren kan starta sin auktion, och den kan bara startas en gång.
-- Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt.
+- Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt. Kategorin måste stämma exakt (stor bokstav först), annars 400.
 
 ## Status
 | Status     | När                             | Vem ser den        |

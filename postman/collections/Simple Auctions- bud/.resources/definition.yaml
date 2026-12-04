@@ -1,0 +1,6 @@
+$kind: collection
+name: "Simple Auctions: bud"
+variables:
+  baseUrl: ""
+  baseUrlB: ""
+  auctionId: ""

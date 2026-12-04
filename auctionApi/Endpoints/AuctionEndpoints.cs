@@ -1,6 +1,7 @@
 using AuctionApi.DTOs;
 using AuctionApi.Repositories;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Services;
 
 namespace AuctionApi.Endpoints;
 
@@ -35,16 +36,17 @@ public static class AuctionEndpoints
                 bids = history
             });
         });
-        group.MapPost("", async (CreateAuctionDto data, HttpContext context, IAuctionRepository repository) =>
+        group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionService service) =>
         {
             int? sellerId = context.Session.GetInt32("UserId");
             if (sellerId is null) return Results.Unauthorized();
             if (string.IsNullOrWhiteSpace(data.Name) || data.Name.Trim().Length > 200
                || string.IsNullOrWhiteSpace(data.Description))
                 return Results.BadRequest(new { message = "Name (1–200 characters) and description are required." });
-            var auction = await repository.CreateAsync(data.Name.Trim(), data.Description.Trim(),
+            var (auction, error) = await service.CreateAuctionAsync(data.Name.Trim(), data.Description.Trim(),
                 data.StartPrice, data.Category, data.DurationDays, sellerId.Value);
-            return Results.Created($"/api/auctions/{auction.Id}", auction);
+            if (error is not null) return Results.BadRequest(new { message = error });
+            return Results.Created($"/api/auctions/{auction!.Id}", auction);
         });
     }
 }
