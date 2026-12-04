@@ -1,10 +1,6 @@
-using System.Net.Mail;
-using Microsoft.AspNetCore.Identity;
-using MySqlConnector;
 using AuctionApi.DTOs;
-using AuctionApi.Models;
-using AuctionApi.Repositories;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Services;
 
 namespace AuctionApi.Endpoints;
 
@@ -12,24 +8,23 @@ public static class UserEndpoints
 {
     public static void MapUserEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/users", async (CreateUserDto data, IUserRepository repository,
-            IPasswordHasher<User> hasher) =>
+        app.MapPost("/api/users", async (CreateUserDto data, UserService service) =>
         {
             string email = data.Email?.Trim().ToLowerInvariant() ?? "";
-            if (email.Length > 254 || !MailAddress.TryCreate(email, out var address) || address.Address != email
-                || string.IsNullOrWhiteSpace(data.Password) || data.Password.Length > 128)
-                return Results.BadRequest(new { message = "A valid email and password (1–128 characters) are required." });
-            var user = new User(0, email, "");
-            string hash = hasher.HashPassword(user, data.Password);
-            try
+            string password = data.Password ?? "";
+
+            if (!service.IsValidEmail(email) || !service.IsValidPassword(password))
             {
-                user = await repository.CreateAsync(email, hash);
-                return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
+                return Results.BadRequest(new { message = "A valid email and password (8–128 characters) are required." });
             }
-            catch (MySqlException ex) when (ex.Number == 1062)
+
+            var user = await service.RegisterAsync(email, password);
+            if (user == null)
             {
                 return Results.Conflict(new { message = "Email is already registered." });
             }
+
+            return Results.Created($"/api/users/{user.Id}", new UserResponseDto(user.Id, user.Email));
         });
         // Endast egen användare; inga lösenordshashar i API-svaren.
         app.MapGet("/api/users/{id:int}", async (int id, HttpContext context, IUserRepository repository) =>
