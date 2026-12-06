@@ -162,4 +162,37 @@ public class BidIntegrationTests : IAsyncLifetime
         Assert.False(result.Found);
         Assert.Null(result.Bid);
     }
+
+    // Samtidiga bud: många köpare lägger exakt samma bud (100 kr) på en auktion utan bud, samtidigt.
+    // Bara ett får sparas per auktion. De andra måste få TooLow, eftersom högsta bud då är 100 och
+    // minsta höjning är 20 kr. Racet är tidsberoende, så vi kör flera omgångar med nya auktioner.
+    // Utan transaktion/lås läser flera anrop "inga bud" samtidigt och alla passerar -> testet är rött.
+    [Fact]
+    public async Task CreateAsync_SavesOnlyOneBid_WhenManyBuyersBidSimultaneously()
+    {
+        const int rounds = 5;
+        const int bidders = 30;
+        var seller = await CreateUserAsync();
+        var buyers = new List<User>();
+        for (int i = 0; i < bidders; i++)
+            buyers.Add(await CreateUserAsync());
+
+        for (int round = 0; round < rounds; round++)
+        {
+            var auction = await CreateAuctionAsync(seller.Id);
+
+            using var start = new ManualResetEventSlim(false);
+            var tasks = buyers.Select(buyer => Task.Factory.StartNew(async () =>
+            {
+                start.Wait();
+                return await bids.CreateAsync(auction.Id, 100m, buyer.Id);
+            }, TaskCreationOptions.LongRunning).Unwrap()).ToList();
+            start.Set();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Single(results, r => r.Bid is not null);
+            Assert.Equal(bidders - 1, results.Count(r => r.Error?.Kind == BidErrorKind.TooLow));
+            Assert.Single(await bids.GetByAuctionAsync(auction.Id));
+        }
+    }
 }
