@@ -30,16 +30,27 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
 
     public async Task<(Bid? Bid, BidError? Error, bool Found)> CreateAsync(int auctionId, decimal amount, int buyerId)
     {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+
+        // Låser auktionsraden tills transaktionen är klar. Samtidiga bud på samma auktion köar här,
+        // så varje bud ser det högsta budet som föregående bud sparade (annars kan flera passera).
+        await using (var lockCommand = new MySqlCommand(
+            "SELECT id FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction))
+        {
+            lockCommand.Parameters.AddWithValue("@id", auctionId);
+            if (await lockCommand.ExecuteScalarAsync() is null)
+                return (null, null, false);
+        }
+
         var auction = await new AuctionRepository(configuration).GetByIdAsync(auctionId);
         if (auction is null)
             return (null, null, false);
 
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-
         decimal? highestBid;
         await using (var command = new MySqlCommand(
-            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection))
+            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection, transaction))
         {
             command.Parameters.AddWithValue("@id", auctionId);
             object? value = await command.ExecuteScalarAsync();
@@ -49,17 +60,18 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
         var now = DateTimeOffset.UtcNow;
         var error = BidRules.Check(new BidContext(auction, buyerId, amount, now, highestBid));
         if (error is not null)
-            return (null, error, true);
+            return (null, error, true); // transaktionen rullas tillbaka när den avslutas utan Commit
 
         await using var insert = new MySqlCommand("""
             INSERT INTO bids (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
-            """, connection);
+            """, connection, transaction);
         insert.Parameters.AddWithValue("@amount", amount);
         insert.Parameters.AddWithValue("@time", now.UtcDateTime);
         insert.Parameters.AddWithValue("@buyer", buyerId);
         insert.Parameters.AddWithValue("@auction", auctionId);
         await insert.ExecuteNonQueryAsync();
+        await transaction.CommitAsync();
         var bid = new Bid(checked((int)insert.LastInsertedId), amount, now, buyerId, auctionId);
         return (bid, null, true);
     }
