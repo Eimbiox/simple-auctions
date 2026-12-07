@@ -25,4 +25,15 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
         var auction = await repository.CreateAsync(name, description, startPrice, category, durationDays, sellerId);
         return (auction, null);
     }
+    // Startar en auktion. Bara säljaren får starta, och bara en gång.
+    public Task<(StartAuctionResult Result, Auction? Auction)> StartAuctionAsync(int auctionId, int userId)
+        => throw new NotImplementedException();
+}
+
+public enum StartAuctionResult
+{
+    Started,
+    NotFound,
+    NotSeller,
+    CannotStart // redan startad eller avbruten
 }

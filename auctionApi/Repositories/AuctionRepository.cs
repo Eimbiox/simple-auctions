@@ -58,6 +58,9 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
             category, durationDays, null, null, null, sellerId);
     }
 
+    public Task<bool> StartAsync(int id, DateTimeOffset startTime, DateTimeOffset endTime)
+        => throw new NotImplementedException();
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"),
         reader.GetString("name"),
