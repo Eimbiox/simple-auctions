@@ -16,9 +16,9 @@ public class AuctionService(IAuctionRepository repository)
     public async Task<(Auction? Auction, string? Error)> CreateAuctionAsync(
         string name, string description, decimal startPrice, string category, int durationDays, int sellerId)
     {
-        if(startPrice < MinStartPrice) return (null, $"Startpriset får inte vara under {MinStartPrice} kr");
-        if(durationDays < MinDurationDays || durationDays > MaxDurationDays ) return (null, $"Längden måste vara {MinDurationDays}–{MaxDurationDays} dagar");
-        if(!ValidCategories.Contains(category)) return (null, $"Ogiltig kategori. Giltiga kategorier är: {string.Join(", ", ValidCategories)}.");
+        if (startPrice < MinStartPrice) return (null, $"Start price must be at least {MinStartPrice} kr.");
+        if (durationDays < MinDurationDays || durationDays > MaxDurationDays) return (null, $"Duration must be {MinDurationDays}–{MaxDurationDays} days.");
+        if (!ValidCategories.Contains(category)) return (null, $"Invalid category. Valid categories are: {string.Join(", ", ValidCategories)}.");
 
         var auction = await repository.CreateAsync(name, description, startPrice, category, durationDays, sellerId);
         return (auction, null);
