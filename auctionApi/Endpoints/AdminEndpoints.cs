@@ -30,7 +30,7 @@ public static class AdminEndpoints
             return Results.Ok(new { admin = new AdminResponseDto(admin.Id, admin.Email) });
         });
 
-        group.MapPost("/auctions/{id:int}/cancel", async (int id, AdminService service, IAuctionRepository auctionRepo, HttpContext context) =>
+        group.MapPost("/auctions/{id:int}/cancel", async (int id, AdminService service, HttpContext context) =>
         {
             int? adminId = context.Session.GetInt32("AdminId");
             int? userId = context.Session.GetInt32("UserId");
@@ -44,22 +44,22 @@ public static class AdminEndpoints
             {
                 return Results.Unauthorized();
             }
-            if (id <= 0)
+
+            var result = await service.CancelAuctionAsync(id);
+
+            if (result == CancelAuctionResult.NotFound)
             {
-                return Results.NotFound(new { message = "Id can not be null and must be greater than 0"});
+                return Results.NotFound(new { message = "Auction not found." });
             }
 
-            var auction = await auctionRepo.GetByIdAsync(id);
-            if (auction == null)
+            if (result == CancelAuctionResult.AlreadyCancelled)
             {
-                return Results.NotFound(new { message = "Auction not found" });
+                return Results.BadRequest(new { message = "Auction is already cancelled." });
             }
 
-            bool success = await service.CancelAuctionAsync(id);
-
-            if (!success)
+            if (result == CancelAuctionResult.Ended)
             {
-                return Results.BadRequest(new { message = "Auction can not be canceled, try again" });
+                return Results.BadRequest(new { message = "Auction has ended and can not be cancelled." });
             }
 
             return Results.Ok();

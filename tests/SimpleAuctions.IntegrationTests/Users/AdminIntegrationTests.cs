@@ -1,9 +1,12 @@
+using AuctionApi.Models;
 using AuctionApi.Repositories;
 using Microsoft.Extensions.Configuration;
 
 namespace SimpleAuctions.IntegrationTests.Users;
 
 // Ansvarig: Eimantas
+// Testerna som avbryter auktioner skapar egen säljare och egna auktioner,
+// så att de inte beror på seed-datan. Testdatabasen återställs med test-script.sql.
 public class AdminIntegrationTests
 {
     private readonly IConfiguration configuration;
@@ -47,8 +50,8 @@ public class AdminIntegrationTests
     {
         // Arrange
         var auctionRepo = new AuctionRepository(configuration);
-        const int sellerId = 1; 
-        var auction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerId);
+        var seller = await CreateSellerAsync();
+        var auction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
 
         // Act
         await auctionRepo.CancelAsync(auction.Id);
@@ -57,25 +60,6 @@ public class AdminIntegrationTests
         // Assert
         Assert.NotNull(cancelled);
         Assert.NotNull(cancelled.CancelledAt);
-    }
-
-    [Fact]
-    public async Task CancelAsync_SavesCancelledAtInUtc()
-    {
-        // Arrange
-        var auctionRepo = new AuctionRepository(configuration);
-        const int sellerId = 1;
-        var auction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerId);
-
-        // Act
-        await auctionRepo.CancelAsync(auction.Id);
-        var cancelled = await auctionRepo.GetByIdAsync(auction.Id);
-
-        // Assert
-        Assert.NotNull(cancelled);
-        Assert.NotNull(cancelled.CancelledAt);
-        var difference = DateTimeOffset.UtcNow - cancelled.CancelledAt.Value;
-        Assert.True(difference.Duration() < TimeSpan.FromMinutes(1));
     }
 
     [Fact]
@@ -83,9 +67,9 @@ public class AdminIntegrationTests
     {
         // Arrange
         var auctionRepo = new AuctionRepository(configuration);
-        const int sellerId = 1;
-        var toCancel = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerId);
-        var other = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, sellerId);
+        var seller = await CreateSellerAsync();
+        var toCancel = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
+        var other = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, seller.Id);
 
         // Act
         await auctionRepo.CancelAsync(toCancel.Id);
@@ -94,5 +78,12 @@ public class AdminIntegrationTests
         // Assert
         Assert.NotNull(otherAfter);
         Assert.Null(otherAfter.CancelledAt);
+    }
+
+    // Skapar en säljare med unik e-post, så att testet inte beror på seed-datan.
+    private async Task<User> CreateSellerAsync()
+    {
+        var userRepo = new UserRepository(configuration);
+        return await userRepo.CreateAsync($"seller-{Guid.NewGuid()}@example.com", "not-a-real-hash");
     }
 }

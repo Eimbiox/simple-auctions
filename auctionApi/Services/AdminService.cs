@@ -40,18 +40,27 @@ public class AdminService
         return admin;
     }
 
-    public async Task<bool> CancelAuctionAsync(int id)
+    public async Task<CancelAuctionResult> CancelAuctionAsync(int id)
     {
         var auction = await _auctionRepo.GetByIdAsync(id);
 
-        if (auction == null || auction.CancelledAt != null || 
-        auction.EndTime <= DateTimeOffset.UtcNow)
+        if (auction == null)
         {
-            return false;
+            return CancelAuctionResult.NotFound;
         }
-        
+
+        if (auction.CancelledAt != null)
+        {
+            return CancelAuctionResult.AlreadyCancelled;
+        }
+
+        if (auction.EndTime <= DateTimeOffset.UtcNow)
+        {
+            return CancelAuctionResult.Ended;
+        }
+
         await _auctionRepo.CancelAsync(id);
-        return true;
+        return CancelAuctionResult.Cancelled;
     }
 
 }

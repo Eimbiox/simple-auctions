@@ -108,20 +108,20 @@ public class AdminServiceTests
         new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), null, 2),
     };
 
-    // Auktioner som admin INTE kan avbryta
-    public static TheoryData<Auction> NotCancellableAuctions => new()
+    // Auktioner som admin INTE kan avbryta, och vilket svar servicen ska ge
+    public static TheoryData<Auction, CancelAuctionResult> NotCancellableAuctions => new()
     {
         // avslutad i går
-        new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-1), null, 2),
+        { new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-2), DateTimeOffset.UtcNow.AddDays(-1), null, 2), CancelAuctionResult.Ended },
         // pågående men redan avbruten
-        new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow, 2),
+        { new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), DateTimeOffset.UtcNow, 2), CancelAuctionResult.AlreadyCancelled },
         // ej startad men redan avbruten
-        new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, null, null, DateTimeOffset.UtcNow, 2),
+        { new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, null, null, DateTimeOffset.UtcNow, 2), CancelAuctionResult.AlreadyCancelled },
     };
 
     [Theory]
     [MemberData(nameof(CancellableAuctions))]
-    public async Task CancelAuctionAsync_ReturnsTrueAndCancelsAuction_WhenAuctionCanBeCancelled(Auction auction)
+    public async Task CancelAuctionAsync_ReturnsCancelledAndCancelsAuction_WhenAuctionCanBeCancelled(Auction auction)
     {
         // Arrange
 
@@ -138,13 +138,13 @@ public class AdminServiceTests
 
         // Assert
 
-        Assert.True(result);
+        Assert.Equal(CancelAuctionResult.Cancelled, result);
         await auctionRepo.Received(1).CancelAsync(1);
     }
 
     [Theory]
     [MemberData(nameof(NotCancellableAuctions))]
-    public async Task CancelAuctionAsync_ReturnsFalseAndDoesNotCancel_WhenAuctionCannotBeCancelled(Auction auction)
+    public async Task CancelAuctionAsync_DoesNotCancel_WhenAuctionCannotBeCancelled(Auction auction, CancelAuctionResult expected)
     {
         // Arrange
 
@@ -161,12 +161,12 @@ public class AdminServiceTests
 
         // Assert
 
-        Assert.False(result);
+        Assert.Equal(expected, result);
         await auctionRepo.DidNotReceive().CancelAsync(Arg.Any<int>());
     }
 
     [Fact]
-    public async Task CancelAuctionAsync_ReturnsFalse_WhenAuctionDoesNotExist()
+    public async Task CancelAuctionAsync_ReturnsNotFound_WhenAuctionDoesNotExist()
     {
         // Arrange
 
@@ -181,7 +181,7 @@ public class AdminServiceTests
 
         // Assert
 
-        Assert.False(result);
+        Assert.Equal(CancelAuctionResult.NotFound, result);
         await auctionRepo.DidNotReceive().CancelAsync(Arg.Any<int>());
     }
 }
