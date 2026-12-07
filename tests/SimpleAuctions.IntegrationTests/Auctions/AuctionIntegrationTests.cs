@@ -45,4 +45,42 @@ public class AuctionIntegrationTests
 
         Assert.Null(fetched);
     }
+
+    [Fact]
+    public async Task StartAsync_SetsStartAndEndTime_WhenAuctionIsNotStarted()
+    {
+        // Arrange
+        const int sellerId = 1;
+        var created = await repository.CreateAsync("Mobil", "iPhone 12", 2000, "Mobiler", 3, sellerId);
+        var start = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        var end = start.AddDays(3);
+
+        // Act
+        bool started = await repository.StartAsync(created.Id, start, end);
+        var fetched = await repository.GetByIdAsync(created.Id);
+
+        // Assert
+        Assert.True(started);
+        Assert.Equal(start, fetched!.StartTime);
+        Assert.Equal(end, fetched.EndTime);
+    }
+
+    // Andra försöket ska inte skriva över starttiden (WHERE start_time IS NULL).
+    [Fact]
+    public async Task StartAsync_ReturnsFalseAndKeepsFirstStartTime_WhenAlreadyStarted()
+    {
+        // Arrange
+        const int sellerId = 1;
+        var created = await repository.CreateAsync("Mobil", "iPhone 12", 2000, "Mobiler", 3, sellerId);
+        var first = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+        await repository.StartAsync(created.Id, first, first.AddDays(3));
+
+        // Act
+        bool startedAgain = await repository.StartAsync(created.Id, first.AddHours(1), first.AddDays(3).AddHours(1));
+        var fetched = await repository.GetByIdAsync(created.Id);
+
+        // Assert
+        Assert.False(startedAgain);
+        Assert.Equal(first, fetched!.StartTime);
+    }
 }
