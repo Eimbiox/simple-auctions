@@ -3,10 +3,12 @@ using AuctionApi.Repositories.Interfaces;
 
 namespace AuctionApi.Services;
 
-// Affärslogik för auktioner enligt docs/rules.md. Repositoryt skickas in så att det kan mockas i enhetstester.
-public class AuctionService(IAuctionRepository repository)
+// Affärslogik för auktioner enligt docs/rules.md. Repository och klocka skickas in så att de kan mockas i enhetstester.
+public class AuctionService(IAuctionRepository repository, TimeProvider time)
 {
     private readonly IAuctionRepository repository = repository;
+    private readonly TimeProvider time = time;
+
     private static readonly string[] ValidCategories = ["Mobiler", "Datorer", "Ljud", "Spel", "Kameror", "Övrigt"];
     private const decimal MinStartPrice = 1m;
     private const int MinDurationDays = 1;

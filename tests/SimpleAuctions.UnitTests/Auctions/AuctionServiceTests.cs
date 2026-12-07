@@ -16,7 +16,7 @@ public class AuctionServiceTests
     {
         // Arrange
         var repo = Substitute.For<IAuctionRepository>();
-        var service = new AuctionService(repo);
+        var service = new AuctionService(repo, TimeProvider.System);
 
         // Act
         var (auction, error) = await service.CreateAuctionAsync(
@@ -35,7 +35,7 @@ public class AuctionServiceTests
     public async Task CreateAuctionAsync_ReturnsError_WhenDurationIsOutsideRange(int durationDays)
     {
         var repo = Substitute.For<IAuctionRepository>();
-        var service = new AuctionService(repo);
+        var service = new AuctionService(repo, TimeProvider.System);
 
         var (auction, error) = await service.CreateAuctionAsync(
             "Skateboard", "Splitter ny", 200, "Övrigt", durationDays, sellerId: 2);
@@ -52,7 +52,7 @@ public class AuctionServiceTests
     public async Task CreateAuctionAsync_ReturnsError_WhenCategoryIsInvalid(string category)
     {
         var repo = Substitute.For<IAuctionRepository>();
-        var service = new AuctionService(repo);
+        var service = new AuctionService(repo, TimeProvider.System);
 
         var (auction, error) = await service.CreateAuctionAsync(
             "Hörlurar", "Begagnad", 200, category, 5, sellerId: 3);
@@ -67,7 +67,7 @@ public class AuctionServiceTests
     {
         // Arrange: skapa mock och service, och säg vad repo.CreateAsync(...) ska returnera med .Returns(...)
         var repo = Substitute.For<IAuctionRepository>();
-        var service = new AuctionService(repo);
+        var service = new AuctionService(repo, TimeProvider.System);
         repo.CreateAsync("Hörlurar", "Begagnad", 200, "Ljud", 5, 3)
             .Returns(new Auction(1, "Hörlurar", "Begagnad", 200, "Ljud", 5, null, null, null, 3));
 
