@@ -1,27 +1,50 @@
 using AuctionApi.Repositories;
 using Microsoft.Extensions.Configuration;
+using MySqlConnector;
 
 namespace SimpleAuctions.IntegrationTests.Auctions;
 
 // Ansvarig: Nikolai
-public class AuctionIntegrationTests
+// Varje test får en egen säljare (xUnit skapar en ny instans per test), så testerna inte beror på
+// seed-datan. Efter testet raderas säljaren och alla dess auktioner, så testdatabasen hålls ren.
+public class AuctionIntegrationTests : IAsyncLifetime
 {
+    private readonly string connectionString;
     private readonly AuctionRepository repository;
+    private readonly UserRepository users;
+    private int sellerId;
 
     public AuctionIntegrationTests()
     {
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<AuctionIntegrationTests>()
             .Build();
+        connectionString = configuration.GetConnectionString("AuctionDatabase")!;
         repository = new AuctionRepository(configuration);
+        users = new UserRepository(configuration);
+    }
+
+    public async Task InitializeAsync()
+    {
+        var seller = await users.CreateAsync($"auction-test-{Guid.NewGuid():N}@example.test", "not-a-real-hash");
+        sellerId = seller.Id;
+    }
+
+    public async Task DisposeAsync()
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            DELETE FROM auctions WHERE seller_id = @seller;
+            DELETE FROM users WHERE id = @seller;
+            """, connection);
+        command.Parameters.AddWithValue("@seller", sellerId);
+        await command.ExecuteNonQueryAsync();
     }
 
     [Fact]
     public async Task CreateAsync_SavesAuction_AndGetByIdReturnsIt()
     {
-        // Arrange
-        const int sellerId = 1; // seed-användaren seller@example.com, måste finnas pga FK
-
         // Act
         var created = await repository.CreateAsync("Kamera", "Canon EOS, fint skick", 1500, "Kameror", 3, sellerId);
         var fetched = await repository.GetByIdAsync(created.Id);
@@ -50,7 +73,6 @@ public class AuctionIntegrationTests
     public async Task StartAsync_SetsStartAndEndTime_WhenAuctionIsNotStarted()
     {
         // Arrange
-        const int sellerId = 1;
         var created = await repository.CreateAsync("Mobil", "iPhone 12", 2000, "Mobiler", 3, sellerId);
         var start = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
         var end = start.AddDays(3);
@@ -70,7 +92,6 @@ public class AuctionIntegrationTests
     public async Task StartAsync_ReturnsFalseAndKeepsFirstStartTime_WhenAlreadyStarted()
     {
         // Arrange
-        const int sellerId = 1;
         var created = await repository.CreateAsync("Mobil", "iPhone 12", 2000, "Mobiler", 3, sellerId);
         var first = new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
         await repository.StartAsync(created.Id, first, first.AddDays(3));
