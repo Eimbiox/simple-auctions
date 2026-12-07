@@ -16,7 +16,8 @@ public class AdminServiceTests
         var hash = hasher.HashPassword(null!, "Secret123");
         var admin = new Admin(1, "admin@example.com", hash);
         repo.GetAdminByEmailAsync("admin@example.com").Returns(admin);
-        var service = new AdminService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var service = new AdminService(repo, hasher, auctionRepo);
     
         // Act
     
@@ -37,7 +38,8 @@ public class AdminServiceTests
         var hash = hasher.HashPassword(null!, "Secret123");
         var admin = new Admin(1, "admin@example.com", hash);
         repo.GetAdminByEmailAsync("admin@example.com").Returns(admin);
-        var service = new AdminService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var service = new AdminService(repo, hasher, auctionRepo);
         
 
         // Act
@@ -59,7 +61,8 @@ public class AdminServiceTests
         var hash = hasher.HashPassword(null!, "Secret123");
         var admin = new Admin(1, "admin@example.com", hash);
         repo.GetAdminByEmailAsync("admin@example.com").Returns(admin);
-        var service = new AdminService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var service = new AdminService(repo, hasher, auctionRepo);
         
 
         // Act
@@ -81,7 +84,8 @@ public class AdminServiceTests
         var hash = hasher.HashPassword(null!, "Secret123");
         var admin = new Admin(1, "admin@example.com", hash);
         repo.GetAdminByEmailAsync("admin@example.com").Returns(admin);
-        var service = new AdminService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var service = new AdminService(repo, hasher, auctionRepo);
         
 
         // Act
@@ -92,6 +96,43 @@ public class AdminServiceTests
 
         Assert.Null(result);
         await repo.DidNotReceive().GetAdminByEmailAsync(Arg.Any<string>());
+
+    }
+
+    [Fact]
+    public async Task CancelAuctionAsync_ReturnsTrueAndCancelsAuction_WhenAuctionIsOngoing()
+    {
+        // Arrange
+
+        var repo = Substitute.For<IAdminRepository>();
+        var hasher = new PasswordHasher<Admin>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var service = new AdminService(repo, hasher, auctionRepo);
+
+        // Act
+
+        var result = await service.CancelAuctionAsync();
+
+        // Assert
+
+        Assert.True(result);
+
+    }
+
+    [Fact]
+    public void CancelAuctionAsync_ReturnsFalseAndDoesNotCancel_WhenAuctionIsFinished()
+    {
+        // Arrange
+
+
+
+        // Act
+
+
+
+        // Assert
+
+
 
     }
 }

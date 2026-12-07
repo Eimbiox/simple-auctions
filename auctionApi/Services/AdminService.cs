@@ -10,10 +10,13 @@ public class AdminService
 
     private IPasswordHasher<Admin> _hasher {get; set;}
 
-    public AdminService(IAdminRepository repository, IPasswordHasher<Admin> hasher)
+    private IAuctionRepository _auctionRepo {get; set;}
+
+    public AdminService(IAdminRepository repository, IPasswordHasher<Admin> hasher, IAuctionRepository auctionRepo)
     {
         _repo = repository;
         _hasher = hasher;
+        _auctionRepo = auctionRepo;
     }
 
     public async Task<Admin?> LoginAsAdminAsync(string email, string password)
