@@ -48,17 +48,24 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
         if (auction is null)
             return (null, null, false);
 
-        decimal? highestBid;
-        await using (var command = new MySqlCommand(
-            "SELECT MAX(amount) FROM bids WHERE auction_id = @id;", connection, transaction))
+        decimal? highestBid = null;
+        int? highestBidderId = null;
+        await using (var command = new MySqlCommand("""
+            SELECT amount, buyer_id FROM bids
+            WHERE auction_id = @id ORDER BY amount DESC, id LIMIT 1;
+            """, connection, transaction))
         {
             command.Parameters.AddWithValue("@id", auctionId);
-            object? value = await command.ExecuteScalarAsync();
-            highestBid = value is null or DBNull ? null : Convert.ToDecimal(value);
+            await using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                highestBid = reader.GetDecimal("amount");
+                highestBidderId = reader.GetInt32("buyer_id");
+            }
         }
 
         var now = DateTimeOffset.UtcNow;
-        var error = BidRules.Check(new BidContext(auction, buyerId, amount, now, highestBid));
+        var error = BidRules.Check(new BidContext(auction, buyerId, amount, now, highestBid, highestBidderId));
         if (error is not null)
             return (null, error, true); // transaktionen rullas tillbaka när den avslutas utan Commit
 

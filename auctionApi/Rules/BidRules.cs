@@ -32,6 +32,8 @@ public static class BidRules
 
         if (!IsOngoing(auction, context.Now))
             return new BidError(BidErrorKind.NotOngoing, "The auction is not ongoing.");
+        if (context.HighestBidderId == context.BuyerId)
+            return new BidError(BidErrorKind.AlreadyHighestBidder, "You already have the highest bid.");
 
         // Första budet: minst startpriset. Följande bud: minst MinRaise över högsta budet.
         decimal minimum = context.HighestBid is null

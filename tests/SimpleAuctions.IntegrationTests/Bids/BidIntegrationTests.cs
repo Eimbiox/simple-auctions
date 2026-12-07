@@ -126,6 +126,38 @@ public class BidIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateAsync_ReturnsAlreadyHighestBidderAndDoesNotSave_WhenBuyerBidsAgain()
+    {
+        var seller = await CreateUserAsync();
+        var buyer = await CreateUserAsync();
+        var auction = await CreateAuctionAsync(seller.Id);
+        await bids.CreateAsync(auction.Id, 100m, buyer.Id);
+
+        var result = await bids.CreateAsync(auction.Id, 140m, buyer.Id);
+
+        Assert.NotNull(result.Error);
+        Assert.Equal(BidErrorKind.AlreadyHighestBidder, result.Error.Kind);
+        Assert.Null(result.Bid);
+        Assert.Single(await bids.GetByAuctionAsync(auction.Id));
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesBid_WhenPreviousHighestBidderIsOutbid()
+    {
+        var seller = await CreateUserAsync();
+        var buyer1 = await CreateUserAsync();
+        var buyer2 = await CreateUserAsync();
+        var auction = await CreateAuctionAsync(seller.Id);
+        await bids.CreateAsync(auction.Id, 100m, buyer1.Id);
+        await bids.CreateAsync(auction.Id, 120m, buyer2.Id);
+
+        var result = await bids.CreateAsync(auction.Id, 140m, buyer1.Id);
+
+        Assert.Null(result.Error);
+        Assert.Equal(3, (await bids.GetByAuctionAsync(auction.Id)).Count);
+    }
+
+    [Fact]
     public async Task CreateAsync_ReturnsOwnAuctionAndDoesNotSave_WhenSellerBids()
     {
         var seller = await CreateUserAsync();

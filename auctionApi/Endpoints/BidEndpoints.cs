@@ -22,9 +22,15 @@ public static class BidEndpoints
             var result = await repository.CreateAsync(id, data.Amount, buyerId.Value);
             if (!result.Found) return Results.NotFound();
             if (result.Error is not null)
-                return result.Error.Kind == BidErrorKind.OwnAuction
-                    ? Results.Json(new { message = result.Error.Message }, statusCode: 403)
-                    : Results.BadRequest(new { message = result.Error.Message });
+            {
+                int statusCode = result.Error.Kind switch
+                {
+                    BidErrorKind.OwnAuction => 403,
+                    BidErrorKind.AlreadyHighestBidder => 409,
+                    _ => 400
+                };
+                return Results.Json(new { message = result.Error.Message }, statusCode: statusCode);
+            }
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
         });
     }
