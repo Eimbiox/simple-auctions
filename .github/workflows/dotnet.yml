@@ -149,3 +149,70 @@ jobs:
         with:
           name: integration-test-results
           path: ${{ runner.temp }}/test-results
+
+  # API-tester med Postman-collections (Newman) mot API:et, som körs mot en egen MySQL.
+  api-tests:
+    name: API tests (Postman/Newman)
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=${{ secrets.MYSQL_ROOT_PASSWORD }};"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create test database
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: docker exec -i ${{ job.services.mysql.id }} mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < Database/test-script.sql
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build API
+        run: dotnet build auctionApi
+      # Startar API:et i bakgrunden och väntar tills det svarar.
+      - name: Start API
+        run: |
+          dotnet run --project auctionApi --no-build --urls http://localhost:5000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:5000/api/auth/login; then
+              echo "API is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::API did not start"
+          cat "$RUNNER_TEMP/api.log"
+          exit 1
+      - name: Install Newman
+        run: npm install -g newman
+      # auctions-collectionen använder BASE_URL, de andra baseUrl.
+      - name: Run Postman collections
+        run: |
+          mkdir -p "$RUNNER_TEMP/newman"
+          for collection in users auctions bids; do
+            newman run "tests/postman/$collection.postman_collection.json" \
+              --env-var "baseUrl=http://localhost:5000" \
+              --env-var "BASE_URL=http://localhost:5000" \
+              --reporters cli,junit \
+              --reporter-junit-export "$RUNNER_TEMP/newman/$collection.xml"
+          done
+      - name: Upload API log and results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-results
+          path: |
+            ${{ runner.temp }}/newman
+            ${{ runner.temp }}/api.log
