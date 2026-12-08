@@ -25,7 +25,7 @@ Testad av: Ibuzor. Datum: 2026-12-03. Verktyg: Postman. Miljö: lokal MySQL, API
 | 3 | Max 1 000 000 kr per bud | Låg | Ingen övre gräns i `BidRules`. | 03-12-2026 | 
 | 4 | Bud bara på pågående auktion | Hög | Auktionen har inga tider än, men bud accepteras ändå. | 04-12-2026 |
 | 5 | Lägsta bud: startpris eller högsta bud + 20 kr (belopp > 0) | Hög | Både 0 och -5 sparas. Ett negativt bud kan också bli "högsta bud". |  03-12-2026 |
-| 6 | Obligatoriskt `amount` | Medel | `CreateBidDto(decimal Amount)` ger 0 när fältet saknas. Ingen kontroll av att fältet fanns med. | --- |
+| 6 | Obligatoriskt `amount` | Medel | `CreateBidDto(decimal Amount)` gav 0 när fältet saknades. Sedan fynd 5 (belopp ≤ 0) åtgärdades gav `{}` redan 400, men med det missvisande meddelandet "Amount must be greater than zero.". Nu är `Amount` `decimal?` och ett saknat fält ger 400 med "Amount is required.". | 08-12-2026 |
 
 ## Att göra
 - Köra rad 3, 7 och 8.
