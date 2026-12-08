@@ -149,3 +149,60 @@ jobs:
         with:
           name: integration-test-results
           path: ${{ runner.temp }}/test-results
+
+        
+  # API-tester: startar det riktiga API:t mot en MySQL-tjänst och kör Postman-samlingen med Newman.
+  api-tests:
+    name: API tests (Newman)
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=${{ secrets.MYSQL_ROOT_PASSWORD }};"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create test database
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: docker exec -i ${{ job.services.mysql.id }} mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < Database/test-script.sql
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build auctionApi --configuration Release
+      - name: Start API
+        run: |
+          nohup dotnet run --project auctionApi --configuration Release --no-build \
+            --urls "http://*:5000" > "${{ runner.temp }}/api.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://127.0.0.1:5000/api/auctions; then echo "API is up"; exit 0; fi
+            sleep 1
+          done
+          echo "::error::API did not start"
+          cat "${{ runner.temp }}/api.log"
+          exit 1
+      - name: Run Newman
+        run: |
+          npx --yes newman@6 run tests/postman/bids.postman_collection.json \
+            --reporters cli,junit \
+            --reporter-junit-export "${{ runner.temp }}/newman/newman.xml"
+      - name: Upload Newman results and API log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-results
+          path: |
+            ${{ runner.temp }}/newman
+            ${{ runner.temp }}/api.log
