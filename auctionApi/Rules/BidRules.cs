@@ -10,7 +10,7 @@ public static class BidRules
     public static string? Validate(decimal? value)
     {
         if (value is null)
-            return null; // stomme: regeln för saknat belopp finns inte än (fynd 6)
+            return "Amount is required.";
         decimal amount = value.Value;
         if (amount <= 0)
             return "Amount must be greater than zero.";

@@ -19,7 +19,10 @@ public static class BidEndpoints
         {
             int? buyerId = context.Session.GetInt32("UserId");
             if (buyerId is null) return Results.Unauthorized();
-            var result = await repository.CreateAsync(id, data.Amount, buyerId.Value);
+            // Saknat belopp (fältet finns inte i JSON) ska ge ett eget fel, inte tolkas som 0 (fynd 6).
+            if (data.Amount is null)
+                return Results.BadRequest(new { message = BidRules.Validate(null) });
+            var result = await repository.CreateAsync(id, data.Amount.Value, buyerId.Value);
             if (!result.Found) return Results.NotFound();
             if (result.Error is not null)
             {

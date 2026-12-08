@@ -1,3 +1,3 @@
 namespace AuctionApi.DTOs;
 
-public record CreateBidDto(decimal Amount);
+public record CreateBidDto(decimal? Amount);
