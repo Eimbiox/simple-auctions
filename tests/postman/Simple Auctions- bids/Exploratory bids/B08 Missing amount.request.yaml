@@ -6,7 +6,9 @@ body:
   content: "{}"
 scripts:
   - type: afterResponse
-    code: pm.test("Expected 400", () => pm.response.to.have.status(400));
+    code: |-
+      pm.test("Expected 400", () => pm.response.to.have.status(400));
+      pm.test("Says the amount is required", () => pm.expect(pm.response.json().message).to.eql("Amount is required."));
     language: text/javascript
   - type: beforeRequest
     code: ""

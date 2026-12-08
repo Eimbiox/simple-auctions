@@ -218,6 +218,42 @@
       ]
     },
     {
+      "name": "Start Auction as Seller",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "auctions",
+            "{{auctionId}}",
+            "start"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Auction has start and end time\", () => { const a = pm.response.json(); pm.expect(a.startTime).to.not.equal(null); pm.expect(a.endTime).to.not.equal(null); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Exploratory bids",
       "item": [
         {
@@ -302,7 +338,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected status 409\", () => pm.response.to.have.status(409));"
+                  "pm.test(\"Expected status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Says the buyer already has the highest bid\", () => pm.expect(pm.response.json().message).to.include(\"already have the highest bid\"));"
                 ]
               }
             }
@@ -610,7 +647,130 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Expected status 400\", () => pm.response.to.have.status(400));"
+                  "pm.test(\"Expected status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Says the amount is required\", () => pm.expect(pm.response.json().message).to.eql(\"Amount is required.\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Second Auction (not started)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Not started\",\n  \"description\": \"Auction that is never started\",\n  \"startPrice\": 100.00,\n  \"category\": \"Övrigt\",\n  \"durationDays\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"unstartedAuctionId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "B10 Bid on auction that is not started",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrlB}}/api/auctions/{{unstartedAuctionId}}/bids",
+              "host": [
+                "{{baseUrlB}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{unstartedAuctionId}}",
+                "bids"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"amount\": 120.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Says the auction is not ongoing\", () => pm.expect(pm.response.json().message).to.include(\"not ongoing\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log out Buyer",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrlB}}/api/auth/login",
+              "host": [
+                "{{baseUrlB}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }
@@ -674,6 +834,10 @@
     },
     {
       "key": "auctionId",
+      "value": ""
+    },
+    {
+      "key": "unstartedAuctionId",
       "value": ""
     }
   ]
