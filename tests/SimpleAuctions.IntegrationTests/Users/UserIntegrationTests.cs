@@ -15,6 +15,7 @@ public class UserIntegrationTests
     {
         configuration = new ConfigurationBuilder()
             .AddUserSecrets<UserIntegrationTests>()
+            .AddEnvironmentVariables()
             .Build();
     }
 

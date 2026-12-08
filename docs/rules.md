@@ -26,6 +26,9 @@ Vi säljer **begagnad elektronik**.
 - En ny auktion är **ej startad**. Den startar när säljaren trycker start.
   Då sätts starttiden till "nu" och sluttiden till starttid + längd.
 - Bara säljaren kan starta sin auktion, och den kan bara startas en gång.
+- En avbruten auktion kan inte startas.
+- Starta: `POST /api/auctions/{id}/start`. Ej inloggad 401, inte säljaren 403,
+  finns inte 404, redan startad eller avbruten 400, startad 200.
 - Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt. Kategorin måste stämma exakt (stor bokstav först), annars 400.
 
 ## Status
@@ -81,3 +84,4 @@ Vi säljer **begagnad elektronik**.
 
 ## Möjliga förbättringar
 - Planerat startdatum, så att säljaren kan välja när auktionen ska starta.
+- Säljaren kan själv avbryta sin auktion, till exempel bara innan den har startat, så att budgivare inte drabbas.

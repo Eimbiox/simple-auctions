@@ -58,6 +58,35 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
             category, durationDays, null, null, null, sellerId);
     }
 
+    // Startar bara om auktionen inte redan är startad eller avbruten. Villkoret i WHERE gör att
+    // två samtidiga anrop inte båda kan lyckas: det andra påverkar 0 rader och får false.
+    public async Task<bool> StartAsync(int id, DateTimeOffset startTime, DateTimeOffset endTime)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            UPDATE auctions SET start_time = @start, end_time = @end
+            WHERE id = @id AND start_time IS NULL AND cancelled_at IS NULL;
+            """, connection);
+        command.Parameters.AddWithValue("@id", id);
+        command.Parameters.AddWithValue("@start", startTime.UtcDateTime);
+        command.Parameters.AddWithValue("@end", endTime.UtcDateTime);
+        return await command.ExecuteNonQueryAsync() == 1;
+    }
+
+    public async Task CancelAsync(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET cancelled_at = UTC_TIMESTAMP(6) WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", id);
+        
+        await command.ExecuteNonQueryAsync();
+    }
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"),
         reader.GetString("name"),

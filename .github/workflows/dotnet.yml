@@ -1,4 +1,4 @@
-name: .NET
+name: CI
 
 on:
   push:
@@ -7,22 +7,145 @@ on:
     branches: [ "main", "Dev" ]
   workflow_dispatch:
 
-jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+permissions:
+  contents: read
 
+jobs:
+  # Letar efter lösenord och nycklar som råkat committas, i hela historiken.
+  secret-scan:
+    name: Secret scan (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Run Gitleaks
+        run: |
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" -v "$RUNNER_TEMP:/out" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose --no-banner \
+            --report-format json --report-path /out/gitleaks.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-report
+          path: ${{ runner.temp }}/gitleaks.json
 
+  # Fallerar om något NuGet-paket har en känd sårbarhet.
+  dependency-scan:
+    name: Dependency scan (NuGet audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - name: Audit NuGet packages
+        run: dotnet restore SimpleAuctions.slnx -warnaserror:NU1900,NU1901,NU1902,NU1903,NU1904,NU1905
 
+  # Statisk analys av C#-koden. Körs bara om de två säkerhetsjobben gick igenom.
+  sast:
+    name: SAST (CodeQL)
+    needs: [ secret-scan, dependency-scan ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: csharp
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:csharp"
+      # CodeQL lyckas även om den hittar problem, så vi fallerar själva på öppna larm.
+      - name: Fail on open alerts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          alerts=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$GITHUB_REF&state=open&tool_name=CodeQL" \
+            --jq '.[] | "\(.rule.id) \(.most_recent_instance.location.path):\(.most_recent_instance.location.start_line)"')
+          if [ -n "$alerts" ]; then
+            echo "::error::Open CodeQL alerts"
+            echo "$alerts"
+            exit 1
+          fi
+          echo "No open CodeQL alerts"
+
+  # Bygger och kör enhetstesterna. Resultatet sparas som .trx-artefakt.
+  unit-tests:
+    name: Build and unit tests
+    needs: sast
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
       - name: Restore
         run: dotnet restore SimpleAuctions.slnx
-
       - name: Build
         run: dotnet build SimpleAuctions.slnx --no-restore
-
       - name: Unit tests
-        run: dotnet test tests/SimpleAuctions.UnitTests --no-build
+        run: |
+          dotnet test tests/SimpleAuctions.UnitTests --no-build \
+            --logger "trx;LogFileName=unit.trx" --results-directory "${{ runner.temp }}/test-results"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-results
+          path: ${{ runner.temp }}/test-results
+
+  # Integrationstester mot en riktig MySQL i en tjänstecontainer. Lösenordet är en GitHub secret.
+  integration-tests:
+    name: Integration tests
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=${{ secrets.MYSQL_ROOT_PASSWORD }};"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create test database
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: docker exec -i ${{ job.services.mysql.id }} mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < Database/test-script.sql
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore SimpleAuctions.slnx
+      - name: Build
+        run: dotnet build SimpleAuctions.slnx --no-restore
+      - name: Integration tests
+        run: |
+          dotnet test tests/SimpleAuctions.IntegrationTests --no-build \
+            --logger "trx;LogFileName=integration.trx" --results-directory "${{ runner.temp }}/test-results"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-results
+          path: ${{ runner.temp }}/test-results

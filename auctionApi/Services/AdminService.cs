@@ -10,10 +10,13 @@ public class AdminService
 
     private IPasswordHasher<Admin> _hasher {get; set;}
 
-    public AdminService(IAdminRepository repository, IPasswordHasher<Admin> hasher)
+    private IAuctionRepository _auctionRepo {get; set;}
+
+    public AdminService(IAdminRepository repository, IPasswordHasher<Admin> hasher, IAuctionRepository auctionRepo)
     {
         _repo = repository;
         _hasher = hasher;
+        _auctionRepo = auctionRepo;
     }
 
     public async Task<Admin?> LoginAsAdminAsync(string email, string password)
@@ -35,6 +38,29 @@ public class AdminService
         }
 
         return admin;
+    }
+
+    public async Task<CancelAuctionResult> CancelAuctionAsync(int id)
+    {
+        var auction = await _auctionRepo.GetByIdAsync(id);
+
+        if (auction == null)
+        {
+            return CancelAuctionResult.NotFound;
+        }
+
+        if (auction.CancelledAt != null)
+        {
+            return CancelAuctionResult.AlreadyCancelled;
+        }
+
+        if (auction.EndTime <= DateTimeOffset.UtcNow)
+        {
+            return CancelAuctionResult.Ended;
+        }
+
+        await _auctionRepo.CancelAsync(id);
+        return CancelAuctionResult.Cancelled;
     }
 
 }
