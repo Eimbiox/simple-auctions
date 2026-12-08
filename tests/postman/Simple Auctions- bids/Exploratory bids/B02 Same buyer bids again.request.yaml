@@ -9,6 +9,8 @@ body:
     }
 scripts:
   - type: afterResponse
-    code: pm.test("Expected 409", () => pm.response.to.have.status(409));
+    code: |-
+      pm.test("Expected 409", () => pm.response.to.have.status(409));
+      pm.test("Says the buyer already has the highest bid", () => pm.expect(pm.response.json().message).to.include("already have the highest bid"));
     language: text/javascript
 order: 2000
