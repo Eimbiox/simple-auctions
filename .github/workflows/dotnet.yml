@@ -105,3 +105,47 @@ jobs:
         with:
           name: unit-test-results
           path: ${{ runner.temp }}/test-results
+
+  # Integrationstester mot en riktig MySQL i en tjänstecontainer. Lösenordet är en GitHub secret.
+  integration-tests:
+    name: Integration tests
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=${{ secrets.MYSQL_ROOT_PASSWORD }};"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create test database
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: docker exec -i ${{ job.services.mysql.id }} mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < Database/test-script.sql
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore
+        run: dotnet restore SimpleAuctions.slnx
+      - name: Build
+        run: dotnet build SimpleAuctions.slnx --no-restore
+      - name: Integration tests
+        run: |
+          dotnet test tests/SimpleAuctions.IntegrationTests --no-build \
+            --logger "trx;LogFileName=integration.trx" --results-directory "${{ runner.temp }}/test-results"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-results
+          path: ${{ runner.temp }}/test-results

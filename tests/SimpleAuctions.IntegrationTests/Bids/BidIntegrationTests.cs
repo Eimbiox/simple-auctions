@@ -22,6 +22,7 @@ public class BidIntegrationTests : IAsyncLifetime
     {
         configuration = new ConfigurationBuilder()
             .AddUserSecrets<BidIntegrationTests>()
+            .AddEnvironmentVariables()
             .Build();
         bids = new BidRepository(configuration);
         users = new UserRepository(configuration);
