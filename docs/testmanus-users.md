@@ -10,6 +10,7 @@ Manusen kommer från den utforskande testningen i Postman. De är automatiserade
 3. [Inloggning och "vem är jag"](#inloggning) – user
 4. [Åtkomst till användare](#atkomst) – user
 5. [Utloggning](#utloggning) – user
+6. [Avbryta auktion](#avbryta-auktion) – admin
 
 ## Gemensamma förutsättningar
 - API:et körs enligt README på `http://localhost:5000`.
@@ -81,6 +82,23 @@ Förutsättning: användare A finns (R-01).
 | O-01 | Logga ut | Logga in som A, sedan `DELETE /api/auth/login` | 204 | 204 ✅ |
 | O-02 | Vem är jag efter utloggning | `GET /api/auth/login` | 401 | 401 ✅ |
 | O-03 | Eget konto efter utloggning | `GET /api/users/{A:s id}` | 401 | 401 ✅ |
+
+<a id="avbryta-auktion"></a>
+
+## 6. Avbryta auktion (`POST /api/admin/auctions/{id}/cancel`)
+
+Förutsättning: en vanlig användare finns och har skapat en auktion med `POST /api/auctions` (ej startad). Anteckna auktionens id.
+
+| ID | Testfall | Steg | Förväntat | Faktiskt |
+|---|---|---|---|---|
+| C-01 | Inte inloggad | Logga ut, `POST /api/admin/auctions/{id}/cancel` | 401 | 401 ✅ |
+| C-02 | Inloggad som vanlig användare | Logga in som säljaren, `POST /api/admin/auctions/{id}/cancel` | 403 | 403 ✅ |
+| C-03 | Auktionen finns inte | Logga in som admin, `POST /api/admin/auctions/999999/cancel` | 404 | 404 ✅ |
+| C-04 | Ej startad auktion | Som admin, `POST /api/admin/auctions/{id}/cancel` | 200. I databasen har `cancelled_at` fått ett värde. | 200 ✅ |
+| C-05 | Redan avbruten | Samma anrop igen | 400 | 400 ✅ |
+| C-06 | Efter admin-logout | `DELETE /api/auth/login`, sedan `POST /api/admin/auctions/{id}/cancel` | 401 (visar att logout loggar ut admin) | 401 ✅ |
+
+Avslutad auktion (nu ≥ sluttid) ska ge 400. Det går inte att framkalla via API:et, eftersom en auktion inte kan fås att gå ut snabbt. Fallet täcks av enhetstesterna i `AdminServiceTests`.
 
 ---
 

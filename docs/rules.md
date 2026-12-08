@@ -83,3 +83,4 @@ Vi säljer **begagnad elektronik**.
 
 ## Möjliga förbättringar
 - Planerat startdatum, så att säljaren kan välja när auktionen ska starta.
+- Säljaren kan själv avbryta sin auktion, till exempel bara innan den har startat, så att budgivare inte drabbas.

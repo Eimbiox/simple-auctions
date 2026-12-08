@@ -74,6 +74,19 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         return await command.ExecuteNonQueryAsync() == 1;
     }
 
+    public async Task CancelAsync(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        await using var command = new MySqlCommand(
+            "UPDATE auctions SET cancelled_at = UTC_TIMESTAMP(6) WHERE id = @id;", connection);
+        command.Parameters.AddWithValue("@id", id);
+        
+        await command.ExecuteNonQueryAsync();
+    }
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"),
         reader.GetString("name"),
