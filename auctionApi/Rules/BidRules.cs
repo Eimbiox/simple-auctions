@@ -7,8 +7,11 @@ public static class BidRules
     private const decimal MaxAmount = 1_000_000m;
     private const decimal MinRaise = 20m;
 
-    public static string? Validate(decimal amount)
+    public static string? Validate(decimal? value)
     {
+        if (value is null)
+            return "Amount is required.";
+        decimal amount = value.Value;
         if (amount <= 0)
             return "Amount must be greater than zero.";
         if (amount > MaxAmount)
@@ -32,6 +35,8 @@ public static class BidRules
 
         if (!IsOngoing(auction, context.Now))
             return new BidError(BidErrorKind.NotOngoing, "The auction is not ongoing.");
+        if (context.HighestBidderId == context.BuyerId)
+            return new BidError(BidErrorKind.AlreadyHighestBidder, "You already have the highest bid.");
 
         // Första budet: minst startpriset. Följande bud: minst MinRaise över högsta budet.
         decimal minimum = context.HighestBid is null

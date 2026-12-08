@@ -55,4 +55,14 @@ public class BidTests
 
         Assert.NotNull(error);
     }
+
+    // Fynd 6: saknat amount tolkades som 0 (utforskande fall 8). Ett saknat belopp ska ge ett eget,
+    // tydligt fel ("saknas") och inte det missvisande "måste vara större än noll".
+    [Fact]
+    public void Validate_ReturnsRequiredError_WhenAmountIsMissing()
+    {
+        var error = BidRules.Validate(null);
+
+        Assert.Equal("Amount is required.", error);
+    }
 }

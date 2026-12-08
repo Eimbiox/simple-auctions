@@ -19,8 +19,9 @@ public class BidCheckTests
         new(1, "Kamera", "Canon EOS", 100m, "Kameror", 7,
             startTime ?? Now.AddHours(-1), endTime ?? Now.AddHours(1), cancelledAt, SellerId);
 
-    private static BidContext Bid(Auction auction, decimal amount, decimal? highestBid = null, int buyerId = BuyerId) =>
-        new(auction, buyerId, amount, Now, highestBid);
+    private static BidContext Bid(Auction auction, decimal amount, decimal? highestBid = null, int buyerId = BuyerId,
+        int? highestBidderId = null) =>
+        new(auction, buyerId, amount, Now, highestBid, highestBidderId);
 
     // --- Eget bud (fynd 2, utforskande fall 2) ---
 
@@ -161,5 +162,36 @@ public class BidCheckTests
 
         Assert.NotNull(error);
         Assert.Equal(BidErrorKind.InvalidAmount, error.Kind);
+    }
+
+    // --- Redan högsta budgivare (fynd 1, utforskande fall 1) ---
+
+    [Fact]
+    public void Check_ReturnsAlreadyHighestBidder_WhenBuyerHoldsTheHighestBid()
+    {
+        var error = BidRules.Check(Bid(OngoingAuction(), 140m, highestBid: 120m, highestBidderId: BuyerId));
+
+        Assert.NotNull(error);
+        Assert.Equal(BidErrorKind.AlreadyHighestBidder, error.Kind);
+    }
+
+    // Gäller även om beloppet i sig vore för lågt: "du leder redan" är det mest hjälpsamma svaret.
+    [Fact]
+    public void Check_ReturnsAlreadyHighestBidder_WhenBuyerHoldsTheHighestBidAndAmountIsTooLow()
+    {
+        var error = BidRules.Check(Bid(OngoingAuction(), 125m, highestBid: 120m, highestBidderId: BuyerId));
+
+        Assert.NotNull(error);
+        Assert.Equal(BidErrorKind.AlreadyHighestBidder, error.Kind);
+    }
+
+    [Fact]
+    public void Check_ReturnsNull_WhenSomeoneElseHoldsTheHighestBid()
+    {
+        const int otherBuyerId = 3;
+
+        var error = BidRules.Check(Bid(OngoingAuction(), 140m, highestBid: 120m, highestBidderId: otherBuyerId));
+
+        Assert.Null(error);
     }
 }

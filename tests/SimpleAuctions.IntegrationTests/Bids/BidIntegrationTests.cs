@@ -126,6 +126,38 @@ public class BidIntegrationTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateAsync_ReturnsAlreadyHighestBidderAndDoesNotSave_WhenBuyerBidsAgain()
+    {
+        var seller = await CreateUserAsync();
+        var buyer = await CreateUserAsync();
+        var auction = await CreateAuctionAsync(seller.Id);
+        await bids.CreateAsync(auction.Id, 100m, buyer.Id);
+
+        var result = await bids.CreateAsync(auction.Id, 140m, buyer.Id);
+
+        Assert.NotNull(result.Error);
+        Assert.Equal(BidErrorKind.AlreadyHighestBidder, result.Error.Kind);
+        Assert.Null(result.Bid);
+        Assert.Single(await bids.GetByAuctionAsync(auction.Id));
+    }
+
+    [Fact]
+    public async Task CreateAsync_SavesBid_WhenPreviousHighestBidderIsOutbid()
+    {
+        var seller = await CreateUserAsync();
+        var buyer1 = await CreateUserAsync();
+        var buyer2 = await CreateUserAsync();
+        var auction = await CreateAuctionAsync(seller.Id);
+        await bids.CreateAsync(auction.Id, 100m, buyer1.Id);
+        await bids.CreateAsync(auction.Id, 120m, buyer2.Id);
+
+        var result = await bids.CreateAsync(auction.Id, 140m, buyer1.Id);
+
+        Assert.Null(result.Error);
+        Assert.Equal(3, (await bids.GetByAuctionAsync(auction.Id)).Count);
+    }
+
+    [Fact]
     public async Task CreateAsync_ReturnsOwnAuctionAndDoesNotSave_WhenSellerBids()
     {
         var seller = await CreateUserAsync();
@@ -161,5 +193,38 @@ public class BidIntegrationTests : IAsyncLifetime
 
         Assert.False(result.Found);
         Assert.Null(result.Bid);
+    }
+
+    // Samtidiga bud: många köpare lägger exakt samma bud (100 kr) på en auktion utan bud, samtidigt.
+    // Bara ett får sparas per auktion. De andra måste få TooLow, eftersom högsta bud då är 100 och
+    // minsta höjning är 20 kr. Racet är tidsberoende, så vi kör flera omgångar med nya auktioner.
+    // Utan transaktion/lås läser flera anrop "inga bud" samtidigt och alla passerar -> testet är rött.
+    [Fact]
+    public async Task CreateAsync_SavesOnlyOneBid_WhenManyBuyersBidSimultaneously()
+    {
+        const int rounds = 5;
+        const int bidders = 30;
+        var seller = await CreateUserAsync();
+        var buyers = new List<User>();
+        for (int i = 0; i < bidders; i++)
+            buyers.Add(await CreateUserAsync());
+
+        for (int round = 0; round < rounds; round++)
+        {
+            var auction = await CreateAuctionAsync(seller.Id);
+
+            using var start = new ManualResetEventSlim(false);
+            var tasks = buyers.Select(buyer => Task.Factory.StartNew(async () =>
+            {
+                start.Wait();
+                return await bids.CreateAsync(auction.Id, 100m, buyer.Id);
+            }, TaskCreationOptions.LongRunning).Unwrap()).ToList();
+            start.Set();
+            var results = await Task.WhenAll(tasks);
+
+            Assert.Single(results, r => r.Bid is not null);
+            Assert.Equal(bidders - 1, results.Count(r => r.Error?.Kind == BidErrorKind.TooLow));
+            Assert.Single(await bids.GetByAuctionAsync(auction.Id));
+        }
     }
 }
