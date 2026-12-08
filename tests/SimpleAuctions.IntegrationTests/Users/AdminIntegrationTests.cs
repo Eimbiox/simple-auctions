@@ -15,6 +15,7 @@ public class AdminIntegrationTests
     {
         configuration = new ConfigurationBuilder()
             .AddUserSecrets<AdminIntegrationTests>()
+            .AddEnvironmentVariables()
             .Build();
     }
 

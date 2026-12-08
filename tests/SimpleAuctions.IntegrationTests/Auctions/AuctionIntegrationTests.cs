@@ -18,6 +18,7 @@ public class AuctionIntegrationTests : IAsyncLifetime
     {
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<AuctionIntegrationTests>()
+            .AddEnvironmentVariables()
             .Build();
         connectionString = configuration.GetConnectionString("AuctionDatabase")!;
         repository = new AuctionRepository(configuration);
