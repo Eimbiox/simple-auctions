@@ -7,8 +7,11 @@ public static class BidRules
     private const decimal MaxAmount = 1_000_000m;
     private const decimal MinRaise = 20m;
 
-    public static string? Validate(decimal amount)
+    public static string? Validate(decimal? value)
     {
+        if (value is null)
+            return null; // stomme: regeln för saknat belopp finns inte än (fynd 6)
+        decimal amount = value.Value;
         if (amount <= 0)
             return "Amount must be greater than zero.";
         if (amount > MaxAmount)
