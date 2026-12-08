@@ -149,3 +149,70 @@ jobs:
         with:
           name: integration-test-results
           path: ${{ runner.temp }}/test-results
+
+  # API-tester: startar API:t mot en tillfällig MySQL och kör Postman-samlingarna med Newman.
+  api-tests:
+    name: API tests (Newman)
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      # Development behövs: annars är sessionskakan Secure och skickas inte tillbaka över http.
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__AuctionDatabase: "Server=127.0.0.1;Port=3306;Database=simple_auctions_test;User ID=root;Password=${{ secrets.MYSQL_ROOT_PASSWORD }};"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create test database
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.MYSQL_ROOT_PASSWORD }}
+        run: docker exec -i ${{ job.services.mysql.id }} mysql -uroot -p"$MYSQL_ROOT_PASSWORD" < Database/test-script.sql
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: Install Newman
+        run: npm install -g newman@6
+      - name: Build API
+        run: dotnet build auctionApi
+      - name: Start API
+        run: dotnet run --project auctionApi --no-build --no-launch-profile --urls http://localhost:5000 > "$RUNNER_TEMP/api.log" 2>&1 &
+      - name: Wait for API
+        run: |
+          for i in {1..30}; do
+            if curl --silent --fail http://localhost:5000/; then echo "API is ready"; exit 0; fi
+            sleep 2
+          done
+          echo "API failed to start"; cat "$RUNNER_TEMP/api.log"; exit 1
+      - name: Postman – auctions
+        run: |
+          newman run tests/postman/auctions.postman_collection.json \
+            --env-var "BASE_URL=http://localhost:5000" \
+            --reporters cli,junit --reporter-junit-export "$RUNNER_TEMP/newman/auctions.xml"
+      - name: Postman – users
+        if: success() || failure()
+        run: |
+          newman run tests/postman/users.postman_collection.json \
+            --reporters cli,junit --reporter-junit-export "$RUNNER_TEMP/newman/users.xml"
+      - name: Print API log on failure
+        if: failure()
+        run: cat "$RUNNER_TEMP/api.log"
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-results
+          path: ${{ runner.temp }}/newman
