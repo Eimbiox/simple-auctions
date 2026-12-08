@@ -77,6 +77,7 @@ Vi säljer **begagnad elektronik**.
 | Data bryter mot en regel (för lågt bud, avslutad auktion, ogiltig längd)          | 400 |
 | Auktionen eller användaren finns inte                                             | 404 |
 | E-posten finns redan                                                              | 409 |
+| Köparen har redan högsta budet och försöker buda igen                             | 409 |
 
 ## Möjliga förbättringar
 - Planerat startdatum, så att säljaren kan välja när auktionen ska starta.

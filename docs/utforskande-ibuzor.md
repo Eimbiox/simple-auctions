@@ -20,10 +20,10 @@ Testad av: Ibuzor. Datum: 2026-12-03. Verktyg: Postman. Miljö: lokal MySQL, API
 
 | Fynd | Regel i rules.md som bryts | Allvar | Kommentar | Åtgärdat |
 | --- | --- | --- | --- | --- |
-| 1 | Högstbjudande får inte buda igen | Medel | Statuskod behöver beslutas av teamet (förslag 409). | --- |
-| 2 | Säljaren får inte buda på sin egen auktion (403) | Hög | Kan ge manipulerade priser. | --- |
+| 1 | Högstbjudande får inte buda igen | Medel | Teamet beslutade 409 (granskningen av PR #15). Regeln `AlreadyHighestBidder` i `BidRules.Check`. Verifierat i Postman B02. | 08-12-2026 |
+| 2 | Säljaren får inte buda på sin egen auktion (403) | Hög | Kan ge manipulerade priser. | 04-12-2026 |
 | 3 | Max 1 000 000 kr per bud | Låg | Ingen övre gräns i `BidRules`. | 03-12-2026 | 
-| 4 | Bud bara på pågående auktion | Hög | Auktionen har inga tider än, men bud accepteras ändå. | --- |
+| 4 | Bud bara på pågående auktion | Hög | Auktionen har inga tider än, men bud accepteras ändå. | 04-12-2026 |
 | 5 | Lägsta bud: startpris eller högsta bud + 20 kr (belopp > 0) | Hög | Både 0 och -5 sparas. Ett negativt bud kan också bli "högsta bud". |  03-12-2026 |
 | 6 | Obligatoriskt `amount` | Medel | `CreateBidDto(decimal Amount)` ger 0 när fältet saknas. Ingen kontroll av att fältet fanns med. | --- |
 
