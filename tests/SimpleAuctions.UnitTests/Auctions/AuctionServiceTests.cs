@@ -82,7 +82,4 @@ public class AuctionServiceTests
         Assert.Equal(1, auction.Id);
         await repo.Received(1).CreateAsync("Hörlurar", "Begagnad", 200, "Ljud", 5, 3);
     }
-
-    [Fact]
-    public void CiGate_ShouldFail() => Assert.True(false); // tillfälligt, för att testa att CI stoppar
 }
