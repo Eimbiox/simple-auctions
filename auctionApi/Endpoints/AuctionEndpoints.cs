@@ -48,5 +48,19 @@ public static class AuctionEndpoints
             if (error is not null) return Results.BadRequest(new { message = error });
             return Results.Created($"/api/auctions/{auction!.Id}", auction);
         });
+        group.MapPost("/{id:int}/start", async (int id, HttpContext context, AuctionService service) =>
+        {
+            int? userId = context.Session.GetInt32("UserId");
+            if (userId is null) return Results.Unauthorized();
+
+            var (result, auction) = await service.StartAuctionAsync(id, userId.Value);
+            return result switch
+            {
+                StartAuctionResult.Started => Results.Ok(auction),
+                StartAuctionResult.NotFound => Results.NotFound(new { message = "Auction not found." }),
+                StartAuctionResult.NotSeller => Results.Json(new { message = "Only the seller can start the auction." }, statusCode: 403),
+                _ => Results.BadRequest(new { message = "The auction is already started or cancelled." })
+            };
+        });
     }
 }

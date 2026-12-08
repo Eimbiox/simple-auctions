@@ -3,10 +3,12 @@ using AuctionApi.Repositories.Interfaces;
 
 namespace AuctionApi.Services;
 
-// Affärslogik för auktioner enligt docs/rules.md. Repositoryt skickas in så att det kan mockas i enhetstester.
-public class AuctionService(IAuctionRepository repository)
+// Affärslogik för auktioner enligt docs/rules.md. Repository och klocka skickas in så att de kan mockas i enhetstester.
+public class AuctionService(IAuctionRepository repository, TimeProvider time)
 {
     private readonly IAuctionRepository repository = repository;
+    private readonly TimeProvider time = time;
+
     private static readonly string[] ValidCategories = ["Mobiler", "Datorer", "Ljud", "Spel", "Kameror", "Övrigt"];
     private const decimal MinStartPrice = 1m;
     private const int MinDurationDays = 1;
@@ -23,4 +25,30 @@ public class AuctionService(IAuctionRepository repository)
         var auction = await repository.CreateAsync(name, description, startPrice, category, durationDays, sellerId);
         return (auction, null);
     }
+
+    // Startar en auktion. Bara säljaren får starta, och bara en gång.
+    public async Task<(StartAuctionResult Result, Auction? Auction)> StartAuctionAsync(int auctionId, int userId)
+    {
+        var auction = await repository.GetByIdAsync(auctionId);
+        if (auction is null) return (StartAuctionResult.NotFound, null);
+        if (auction.SellerId != userId) return (StartAuctionResult.NotSeller, null);
+        if (auction.StartTime is not null || auction.CancelledAt is not null) return (StartAuctionResult.CannotStart, null);
+
+        var startTime = time.GetUtcNow();
+        var endTime = startTime.AddDays(auction.DurationDays);
+
+        // false betyder att någon annan hann starta den mellan GetByIdAsync och StartAsync.
+        bool started = await repository.StartAsync(auctionId, startTime, endTime);
+        if (!started) return (StartAuctionResult.CannotStart, null);
+
+        return (StartAuctionResult.Started, auction with { StartTime = startTime, EndTime = endTime });
+    }
+}
+
+public enum StartAuctionResult
+{
+    Started,
+    NotFound,
+    NotSeller,
+    CannotStart // redan startad eller avbruten
 }
