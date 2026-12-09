@@ -87,6 +87,25 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         await command.ExecuteNonQueryAsync();
     }
 
+    public async Task<List<Auction>> GetAllAuctionsBySellerIdAsync(int id)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = $"SELECT {Columns} FROM auctions WHERE seller_id = @id ORDER BY id;";
+
+        await using var command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@id", id);
+
+        await using var reader = await command.ExecuteReaderAsync();
+        List<Auction> myAuctions = [];
+        while (await reader.ReadAsync())
+        {
+            myAuctions.Add(ReadAuction(reader));
+        }
+
+        return myAuctions;
+    }
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"),
         reader.GetString("name"),

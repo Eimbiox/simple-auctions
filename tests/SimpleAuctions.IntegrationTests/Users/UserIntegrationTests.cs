@@ -125,4 +125,95 @@ public class UserIntegrationTests
         await Assert.ThrowsAsync<MySqlException>(() => repo.CreateAsync(email, hash));
 
     }
+
+    [Fact]
+    public async Task GetAllAuctionsBySellerIdAsync_ReturnsAllAuctions_WhenSellerHasAuctions()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateSellerAsync();
+        var createdPhoneAuction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
+        var createdComputerAuction = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, seller.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAllAuctionsBySellerIdAsync(seller.Id);
+
+        //Assert
+
+        Assert.Equal(2, auctions.Count);
+        Assert.Contains(auctions, a => a.Id == createdPhoneAuction.Id);
+        Assert.Contains(auctions, a => a.Id == createdComputerAuction.Id);
+    }
+
+    [Fact]
+    public async Task GetAllAuctionsBySellerIdAsync_DoesNotReturnOtherSellersAuctions()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var sellerA = await CreateSellerAsync();
+        var sellerB = await CreateSellerAsync();
+        await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerA.Id);
+        var otherSellersAuction = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, sellerB.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAllAuctionsBySellerIdAsync(sellerA.Id);
+
+        //Assert
+
+        Assert.DoesNotContain(auctions, a => a.Id == otherSellersAuction.Id);
+        Assert.All(auctions, a => Assert.Equal(sellerA.Id, a.SellerId));
+    }
+
+    [Fact]
+    public async Task GetAllAuctionsBySellerIdAsync_ReturnsNotStartedStartedAndCancelledAuctions()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateSellerAsync();
+        var notStarted = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
+        var started = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, seller.Id);
+        var cancelled = await auctionRepo.CreateAsync("Kamera", "Begagnad", 200, "Kameror", 3, seller.Id);
+        await auctionRepo.StartAsync(started.Id, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(3));
+        await auctionRepo.CancelAsync(cancelled.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAllAuctionsBySellerIdAsync(seller.Id);
+
+        //Assert
+
+        Assert.Equal(3, auctions.Count);
+        Assert.Contains(auctions, a => a.Id == notStarted.Id);
+        Assert.Contains(auctions, a => a.Id == started.Id);
+        Assert.Contains(auctions, a => a.Id == cancelled.Id);
+    }
+
+    [Fact]
+    public async Task GetAllAuctionsBySellerIdAsync_ReturnsEmptyList_WhenSellerHasNoAuctions()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateSellerAsync();
+
+        //Act
+
+        var auctions = await auctionRepo.GetAllAuctionsBySellerIdAsync(seller.Id);
+
+        //Assert
+
+        Assert.Empty(auctions);
+    }
+
+    // Skapar en säljare med unik e-post
+    private async Task<User> CreateSellerAsync()
+    {
+        var userRepo = new UserRepository(configuration);
+        return await userRepo.CreateAsync($"seller-{Guid.NewGuid()}@example.com", "not-a-real-hash");
+    }
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using AuctionApi.Endpoints;
 using AuctionApi.Models;
@@ -28,6 +29,9 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
 });
 builder.Services.AddProblemDetails();
+// Enums skickas som text i JSON, t.ex. "status": "Ongoing" i stället för "status": 1.
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 var app = builder.Build();
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
