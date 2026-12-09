@@ -317,4 +317,36 @@ public class AuctionServiceTests
         Assert.Equal(100, auctions[1].CurrentPrice);
         Assert.Equal(0, auctions[1].BidCount);
     }
+
+    [Fact]
+    public async Task ListAuctionsAsync_SortsByEndingSoonest_ByDefault()
+    {
+        var service = ServiceReturning(Ongoing(1, endsInHours: 48), Ongoing(2, endsInHours: 2));
+
+        var (_, auctions) = await service.ListAuctionsAsync(null, null, null);
+
+        Assert.Equal(new[] { 2, 1 }, auctions.Select(a => a.Id));
+    }
+
+    [Fact]
+    public async Task ListAuctionsAsync_SortsByLowestPrice_WhenSortIsPrice()
+    {
+        var service = ServiceReturning(
+            Ongoing(1, highestBid: 300), Ongoing(2, startPrice: 50), Ongoing(3, highestBid: 150));
+
+        var (_, auctions) = await service.ListAuctionsAsync(null, null, "price");
+
+        Assert.Equal(new[] { 2, 3, 1 }, auctions.Select(a => a.Id));
+    }
+
+    [Fact]
+    public async Task ListAuctionsAsync_SortsByMostBids_WhenSortIsBids()
+    {
+        var service = ServiceReturning(
+            Ongoing(1, bidCount: 1), Ongoing(2, bidCount: 5), Ongoing(3, bidCount: 0));
+
+        var (_, auctions) = await service.ListAuctionsAsync(null, null, "bids");
+
+        Assert.Equal(new[] { 2, 1, 3 }, auctions.Select(a => a.Id));
+    }
 }
