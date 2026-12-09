@@ -10,4 +10,5 @@ public interface IAuctionRepository
     Task<bool> StartAsync(int id, DateTimeOffset startTime, DateTimeOffset endTime);
     Task CancelAsync(int id);
     Task<List<AuctionSummary>> GetSummariesAsync();
+    Task<List<Auction>> GetAllAuctionsBySellerIdAsync(int id);
 }

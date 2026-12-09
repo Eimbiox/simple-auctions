@@ -1,6 +1,8 @@
 using System.Net.Mail;
+using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 
@@ -12,10 +14,19 @@ public class UserService
 
     private IPasswordHasher<User> _hasher;
 
-    public UserService(IUserRepository repo, IPasswordHasher<User> hasher)
+    private IAuctionRepository _auctionRepo;
+
+    private IBidRepository _bidRepo;
+
+    private TimeProvider _time;
+
+    public UserService(IUserRepository repo, IPasswordHasher<User> hasher, IAuctionRepository auctionRepo, IBidRepository bidRepo, TimeProvider time)
     {
         _repo = repo;
         _hasher = hasher;
+        _auctionRepo = auctionRepo;
+        _bidRepo = bidRepo;
+        _time = time;
     }
 
     public async Task<User?> LogInAsUserAsync(string email, string password)
@@ -89,6 +100,52 @@ public class UserService
             // mellan kontrollen ovan och sparandet. Behandla det som "finns redan".
             return null;
         }
+    }
+
+    public async Task<List<MyAuctionDto>> GetMyAuctionsAsync(int sellerId)
+    {
+        var auctions = await _auctionRepo.GetAllAuctionsBySellerIdAsync(sellerId);
+        List<MyAuctionDto> myAuctions = [];
+
+        foreach (var auction in auctions)
+        {
+            var status = AuctionRules.GetStatus(auction, _time.GetUtcNow());
+
+            decimal? highestBid = null;
+            int? winnerId = null;
+
+            if (status == AuctionStatus.Ongoing || status == AuctionStatus.Ended)
+            {
+                var bids = await _bidRepo.GetByAuctionAsync(auction.Id);
+
+                
+                if (bids.Count > 0)
+                {
+                    highestBid = bids[0].Amount;
+
+                    if (status == AuctionStatus.Ended)
+                    {
+                        winnerId = bids[0].BuyerId;
+                    }
+                }
+            }
+
+            myAuctions.Add(new MyAuctionDto(
+                auction.Id,
+                auction.Name,
+                auction.Description,
+                auction.StartPrice,
+                auction.Category,
+                auction.DurationDays,
+                auction.StartTime,
+                auction.EndTime,
+                auction.CancelledAt,
+                status,
+                highestBid,
+                winnerId));
+        }
+
+        return myAuctions;
     }
 
 }
