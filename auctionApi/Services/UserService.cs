@@ -18,12 +18,15 @@ public class UserService
 
     private IBidRepository _bidRepo;
 
-    public UserService(IUserRepository repo, IPasswordHasher<User> hasher, IAuctionRepository auctionRepo, IBidRepository bidRepo)
+    private TimeProvider _time;
+
+    public UserService(IUserRepository repo, IPasswordHasher<User> hasher, IAuctionRepository auctionRepo, IBidRepository bidRepo, TimeProvider time)
     {
         _repo = repo;
         _hasher = hasher;
         _auctionRepo = auctionRepo;
         _bidRepo = bidRepo;
+        _time = time;
     }
 
     public async Task<User?> LogInAsUserAsync(string email, string password)
@@ -106,7 +109,7 @@ public class UserService
 
         foreach (var auction in auctions)
         {
-            var status = AuctionRules.GetStatus(auction, DateTimeOffset.UtcNow);
+            var status = AuctionRules.GetStatus(auction, _time.GetUtcNow());
 
             decimal? highestBid = null;
             int? winnerId = null;

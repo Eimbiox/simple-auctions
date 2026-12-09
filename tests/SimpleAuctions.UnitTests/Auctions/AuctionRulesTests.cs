@@ -57,6 +57,23 @@ public class AuctionRulesTests
     }
 
     [Fact]
+    public void GetStatus_ReturnsEnded_WhenNowIsExactlyEndTime()
+    {
+        //Arrange
+
+        var now = DateTimeOffset.UtcNow;
+        var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, now.AddDays(-3), now, null, 2);
+
+        //Act
+
+        var result = AuctionRules.GetStatus(auction, now);
+
+        //Assert
+
+        Assert.Equal(AuctionStatus.Ended, result);
+    }
+
+    [Fact]
     public void GetStatus_ReturnsCancelled_WhenAuctionIsCancelled()
     {
         //Arrange

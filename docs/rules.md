@@ -32,6 +32,8 @@ Vi säljer **begagnad elektronik**.
 - Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt. Kategorin måste stämma exakt (stor bokstav först), annars 400.
 - Egna auktioner: `GET /api/users/me/auctions` visar den inloggades auktioner, även ej startade, avslutade och avbrutna.
   Säljaren tas från sessionen, så man kan bara se sina egna. Ej inloggad 401, annars 200 (tom lista om man inte har några).
+  Varje auktion visar sin status (NotStarted, Ongoing, Ended eller Cancelled). En pågående auktion visar högsta budet.
+  En avslutad auktion visar slutpriset och vinnarens id. Ej startade och avbrutna auktioner visar inget bud och ingen vinnare.
 
 ## Status
 | Status     | När                             | Vem ser den        |

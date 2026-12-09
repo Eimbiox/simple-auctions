@@ -18,7 +18,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string email = "example@example.com";
         string password = "Example123!";
@@ -47,7 +47,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string email = "example@example.com";
         string password = "Example123!";
@@ -77,7 +77,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // Act
         var result = service.IsValidEmail(email);
@@ -96,7 +96,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // "@example.com" är 12 tecken, resten fylls ut med a
         string email = new string('a', length - 12) + "@example.com";
@@ -118,7 +118,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // Act
         var result = service.IsValidPassword(password);
@@ -139,7 +139,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string password = new string('a', length);
 
@@ -158,7 +158,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string email = "example@example.com";
         var existingUser = new User(1, email, "somehash");
@@ -180,7 +180,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string email = "new@example.com";
         string password = "Example123!";
@@ -204,7 +204,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         string email = "new@example.com";
         string password = "Example123!";
@@ -227,7 +227,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // pågående: startade igår, slutar imorgon
         var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), null, 2);
@@ -254,7 +254,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // avslutad: slutade igår
         var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-3), DateTimeOffset.UtcNow.AddDays(-1), null, 2);
@@ -281,7 +281,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // avslutad: slutade igår, men ingen budade
         var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-3), DateTimeOffset.UtcNow.AddDays(-1), null, 2);
@@ -306,7 +306,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         // avbruten i förrgår, sluttiden har också passerat
         var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-3), DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(-2), 2);
@@ -332,7 +332,7 @@ public class UserTests
         var hasher = new PasswordHasher<User>();
         var auctionRepo = Substitute.For<IAuctionRepository>();
         var bidRepo = Substitute.For<IBidRepository>();
-        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
 
         auctionRepo.GetAllAuctionsBySellerIdAsync(2).Returns(new List<Auction>());
 
