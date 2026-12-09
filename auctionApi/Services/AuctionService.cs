@@ -11,6 +11,8 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
     private readonly TimeProvider time = time;
 
     private static readonly string[] ValidCategories = ["Mobiler", "Datorer", "Ljud", "Spel", "Kameror", "Övrigt"];
+    private static readonly string[] ValidStatuses = ["ongoing", "ended"];
+    private static readonly string[] ValidSorts = ["ending", "price", "bids"];
     private const decimal MinStartPrice = 1m;
     private const int MinDurationDays = 1;
     private const int MaxDurationDays = 7;
@@ -50,6 +52,10 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
         string? status, string? category, string? sort)
     {
         status ??= "ongoing";
+        sort ??= "ending";
+        if (!ValidStatuses.Contains(status)) return (ListAuctionsResult.InvalidStatus, []);
+        if (category is not null && !ValidCategories.Contains(category)) return (ListAuctionsResult.InvalidCategory, []);
+        if (!ValidSorts.Contains(sort)) return (ListAuctionsResult.InvalidSort, []);
         var now = time.GetUtcNow();
 
         // Ej startade och avbrutna visas aldrig i listan.
@@ -57,6 +63,7 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
             .Where(s => s.Auction.StartTime is not null && s.Auction.CancelledAt is null)
             .Select(s => ToListItem(s, now))
             .Where(a => a.Status == status)
+            .Where(a => category is null || a.Category == category)
             .ToList();
 
         return (ListAuctionsResult.Listed, auctions);
