@@ -59,12 +59,18 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
         var now = time.GetUtcNow();
 
         // Ej startade och avbrutna visas aldrig i listan.
-        var auctions = (await repository.GetSummariesAsync())
+        var filtered = (await repository.GetSummariesAsync())
             .Where(s => s.Auction.StartTime is not null && s.Auction.CancelledAt is null)
             .Select(s => ToListItem(s, now))
             .Where(a => a.Status == status)
-            .Where(a => category is null || a.Category == category)
-            .ToList();
+            .Where(a => category is null || a.Category == category);
+
+        var auctions = sort switch
+        {
+            "price" => filtered.OrderBy(a => a.CurrentPrice).ToList(),
+            "bids" => filtered.OrderByDescending(a => a.BidCount).ToList(),
+            _ => filtered.OrderBy(a => a.EndTime).ToList() // "ending"
+        };
 
         return (ListAuctionsResult.Listed, auctions);
     }
@@ -74,7 +80,7 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
     {
         var auction = summary.Auction;
         var endTime = auction.EndTime!.Value;
-                return new(auction.Id, auction.Name, auction.Category, summary.HighestBid ?? auction.StartPrice,
+        return new(auction.Id, auction.Name, auction.Category, summary.HighestBid ?? auction.StartPrice,
             summary.BidCount, endTime, now >= endTime ? "ended" : "ongoing");
     }
 }
