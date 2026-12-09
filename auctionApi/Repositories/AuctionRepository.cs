@@ -14,19 +14,6 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         start_time, end_time, cancelled_at, seller_id
         """;
 
-    public async Task<List<Auction>> GetAllAsync()
-    {
-        await using var connection = new MySqlConnection(connectionString);
-        await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            $"SELECT {Columns} FROM auctions ORDER BY id;", connection);
-        await using var reader = await command.ExecuteReaderAsync();
-        List<Auction> auctions = [];
-        while (await reader.ReadAsync())
-            auctions.Add(ReadAuction(reader));
-        return auctions;
-    }
-
     // Alla auktioner med högsta bud och antal bud. Filtrering och sortering görs i AuctionService.
     public async Task<List<AuctionSummary>> GetSummariesAsync()
     {
