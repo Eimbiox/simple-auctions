@@ -302,4 +302,19 @@ public class AuctionServiceTests
         Assert.Equal(expected, result);
         Assert.Empty(auctions);
     }
+
+    [Fact]
+    public async Task ListAuctionsAsync_UsesHighestBidAsPrice_OrStartPriceWhenNoBids()
+    {
+        var service = ServiceReturning(
+            Ongoing(1, startPrice: 100, highestBid: 250, bidCount: 3),
+            Ongoing(2, endsInHours: 48, startPrice: 100));
+
+        var (_, auctions) = await service.ListAuctionsAsync(null, null, null);
+
+        Assert.Equal(250, auctions[0].CurrentPrice);
+        Assert.Equal(3, auctions[0].BidCount);
+        Assert.Equal(100, auctions[1].CurrentPrice);
+        Assert.Equal(0, auctions[1].BidCount);
+    }
 }
