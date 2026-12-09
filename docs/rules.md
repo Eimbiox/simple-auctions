@@ -35,6 +35,19 @@ Vi säljer **begagnad elektronik**.
   Varje auktion visar sin status (NotStarted, Ongoing, Ended eller Cancelled). En pågående auktion visar högsta budet.
   En avslutad auktion visar slutpriset och vinnarens id. Ej startade och avbrutna auktioner visar inget bud och ingen vinnare.
 
+## Lista auktioner
+- `GET /api/auctions` är öppen för alla, även utloggade.
+- Listan visar bara pågående och avslutade auktioner. Ej startade och avbrutna visas aldrig här.
+- Filter (frivilliga, går att kombinera):
+  - `status`: `ongoing` (standard) eller `ended`.
+  - `category`: en av kategorierna, exakt som vid skapande.
+- Sortering med `sort`:
+  - `ending` (standard): den som slutar först överst.
+  - `price`: lägst aktuellt pris först.
+  - `bids`: flest bud först.
+- Ogiltigt värde på `status`, `category` eller `sort` ger 400.
+- Varje auktion i listan visar id, namn, kategori, aktuellt pris (högsta bud, annars startpris), antal bud, sluttid och status. Vinnaren visas inte.
+
 ## Status
 | Status     | När                             | Vem ser den        |
 |------------|---------------------------------|--------------------|

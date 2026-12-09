@@ -36,6 +36,7 @@ public class AuctionIntegrationTests : IAsyncLifetime
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new MySqlCommand("""
+            DELETE FROM bids WHERE auction_id IN (SELECT id FROM auctions WHERE seller_id = @seller);
             DELETE FROM auctions WHERE seller_id = @seller;
             DELETE FROM users WHERE id = @seller;
             """, connection);
@@ -104,5 +105,55 @@ public class AuctionIntegrationTests : IAsyncLifetime
         // Assert
         Assert.False(startedAgain);
         Assert.Equal(first, fetched!.StartTime);
+    }
+
+    // Lägger in ett bud direkt i databasen. Budreglerna testas i BidIntegrationTests;
+    // här testas bara att SQL-frågan räknar rätt, så säljaren får stå som budgivare.
+    private async Task InsertBidAsync(int auctionId, decimal amount)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new MySqlCommand("""
+            INSERT INTO bids (amount, time, buyer_id, auction_id)
+            VALUES (@amount, UTC_TIMESTAMP(), @buyer, @auction);
+            """, connection);
+        command.Parameters.AddWithValue("@amount", amount);
+        command.Parameters.AddWithValue("@buyer", sellerId);
+        command.Parameters.AddWithValue("@auction", auctionId);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task GetSummariesAsync_ReturnsHighestBidAndBidCount()
+    {
+        // Arrange
+        var auction = await repository.CreateAsync("Hörlurar", "Begagnade", 100, "Ljud", 3, sellerId);
+        await InsertBidAsync(auction.Id, 150);
+        await InsertBidAsync(auction.Id, 300);
+        await InsertBidAsync(auction.Id, 200);
+
+        // Act
+        var summaries = await repository.GetSummariesAsync();
+
+        // Assert
+        var summary = Assert.Single(summaries, s => s.Auction.Id == auction.Id);
+        Assert.Equal(300, summary.HighestBid);
+        Assert.Equal(3, summary.BidCount);
+    }
+
+    [Fact]
+    public async Task GetSummariesAsync_ReturnsNoHighestBidAndZeroCount_WhenNoBids()
+    {
+        // Arrange
+        var auction = await repository.CreateAsync("Spelkonsol", "Begagnad", 500, "Spel", 3, sellerId);
+
+        // Act
+        var summaries = await repository.GetSummariesAsync();
+
+        // Assert
+        var summary = Assert.Single(summaries, s => s.Auction.Id == auction.Id);
+        Assert.Equal("Spelkonsol", summary.Auction.Name);
+        Assert.Null(summary.HighestBid);
+        Assert.Equal(0, summary.BidCount);
     }
 }

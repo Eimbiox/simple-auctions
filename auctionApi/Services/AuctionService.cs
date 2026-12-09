@@ -1,5 +1,7 @@
+using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 
 namespace AuctionApi.Services;
 
@@ -10,6 +12,8 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
     private readonly TimeProvider time = time;
 
     private static readonly string[] ValidCategories = ["Mobiler", "Datorer", "Ljud", "Spel", "Kameror", "Övrigt"];
+    private static readonly string[] ValidStatuses = ["ongoing", "ended"];
+    private static readonly string[] ValidSorts = ["ending", "price", "bids"];
     private const decimal MinStartPrice = 1m;
     private const int MinDurationDays = 1;
     private const int MaxDurationDays = 7;
@@ -43,6 +47,43 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
 
         return (StartAuctionResult.Started, auction with { StartTime = startTime, EndTime = endTime });
     }
+
+    // Listar pågående eller avslutade auktioner med filter och sortering.
+    public async Task<(ListAuctionsResult Result, List<AuctionListItemDto> Auctions)> ListAuctionsAsync(
+        string? status, string? category, string? sort)
+    {
+        status ??= "ongoing";
+        sort ??= "ending";
+        if (!ValidStatuses.Contains(status)) return (ListAuctionsResult.InvalidStatus, []);
+        if (category is not null && !ValidCategories.Contains(category)) return (ListAuctionsResult.InvalidCategory, []);
+        if (!ValidSorts.Contains(sort)) return (ListAuctionsResult.InvalidSort, []);
+        var now = time.GetUtcNow();
+
+        // Ej startade och avbrutna visas aldrig i listan.
+        var filtered = (await repository.GetSummariesAsync())
+            .Select(s => (Summary: s, Status: AuctionRules.GetStatus(s.Auction, now)))
+            .Where(x => x.Status is AuctionStatus.Ongoing or AuctionStatus.Ended)
+            .Select(x => ToListItem(x.Summary, x.Status))
+            .Where(a => a.Status == status)
+            .Where(a => category is null || a.Category == category);
+
+        var auctions = sort switch
+        {
+            "price" => filtered.OrderBy(a => a.CurrentPrice).ToList(),
+            "bids" => filtered.OrderByDescending(a => a.BidCount).ToList(),
+            _ => filtered.OrderBy(a => a.EndTime).ToList() // "ending"
+        };
+
+        return (ListAuctionsResult.Listed, auctions);
+    }
+
+    // Gör om en auktion till en rad i listan. Status räknas ut av AuctionRules.GetStatus.
+    private static AuctionListItemDto ToListItem(AuctionSummary summary, AuctionStatus status)
+    {
+        var auction = summary.Auction;
+        return new(auction.Id, auction.Name, auction.Category, summary.HighestBid ?? auction.StartPrice,
+            summary.BidCount, auction.EndTime!.Value, status == AuctionStatus.Ended ? "ended" : "ongoing");
+    }
 }
 
 public enum StartAuctionResult
@@ -51,4 +92,12 @@ public enum StartAuctionResult
     NotFound,
     NotSeller,
     CannotStart // redan startad eller avbruten
+}
+
+public enum ListAuctionsResult
+{
+    Listed,
+    InvalidStatus,
+    InvalidCategory,
+    InvalidSort
 }

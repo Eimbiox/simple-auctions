@@ -14,17 +14,26 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         start_time, end_time, cancelled_at, seller_id
         """;
 
-    public async Task<List<Auction>> GetAllAsync()
+    // Alla auktioner med högsta bud och antal bud. Filtrering och sortering görs i AuctionService.
+    public async Task<List<AuctionSummary>> GetSummariesAsync()
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
-        await using var command = new MySqlCommand(
-            $"SELECT {Columns} FROM auctions ORDER BY id;", connection);
+        await using var command = new MySqlCommand($"""
+            SELECT {Columns},
+                (SELECT MAX(amount) FROM bids WHERE bids.auction_id = auctions.id) AS highest_bid,
+                (SELECT COUNT(*) FROM bids WHERE bids.auction_id = auctions.id) AS bid_count
+            FROM auctions ORDER BY id;
+            """, connection);
         await using var reader = await command.ExecuteReaderAsync();
-        List<Auction> auctions = [];
+        List<AuctionSummary> summaries = [];
         while (await reader.ReadAsync())
-            auctions.Add(ReadAuction(reader));
-        return auctions;
+        {
+            int highest = reader.GetOrdinal("highest_bid");
+            decimal? highestBid = reader.IsDBNull(highest) ? null : reader.GetDecimal(highest);
+            summaries.Add(new AuctionSummary(ReadAuction(reader), highestBid, (int)reader.GetInt64("bid_count")));
+        }
+        return summaries;
     }
 
     public async Task<Auction?> GetByIdAsync(int id)
@@ -83,7 +92,7 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         await using var command = new MySqlCommand(
             "UPDATE auctions SET cancelled_at = UTC_TIMESTAMP(6) WHERE id = @id;", connection);
         command.Parameters.AddWithValue("@id", id);
-        
+
         await command.ExecuteNonQueryAsync();
     }
 
