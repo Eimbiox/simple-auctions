@@ -12,10 +12,16 @@ public class UserService
 
     private IPasswordHasher<User> _hasher;
 
-    public UserService(IUserRepository repo, IPasswordHasher<User> hasher)
+    private IAuctionRepository _auctionRepo;
+
+    private IBidRepository _bidRepo;
+
+    public UserService(IUserRepository repo, IPasswordHasher<User> hasher, IAuctionRepository auctionRepo, IBidRepository bidRepo)
     {
         _repo = repo;
         _hasher = hasher;
+        _auctionRepo = auctionRepo;
+        _bidRepo = bidRepo;
     }
 
     public async Task<User?> LogInAsUserAsync(string email, string password)

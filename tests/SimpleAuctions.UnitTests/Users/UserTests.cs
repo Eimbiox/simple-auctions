@@ -15,7 +15,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string email = "example@example.com";
         string password = "Example123!";
@@ -42,7 +44,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string email = "example@example.com";
         string password = "Example123!";
@@ -70,7 +74,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         // Act
         var result = service.IsValidEmail(email);
@@ -87,7 +93,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         // "@example.com" är 12 tecken, resten fylls ut med a
         string email = new string('a', length - 12) + "@example.com";
@@ -107,7 +115,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         // Act
         var result = service.IsValidPassword(password);
@@ -126,7 +136,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string password = new string('a', length);
 
@@ -143,7 +155,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string email = "example@example.com";
         var existingUser = new User(1, email, "somehash");
@@ -163,7 +177,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string email = "new@example.com";
         string password = "Example123!";
@@ -185,7 +201,9 @@ public class UserTests
         // Arrange
         var repo = Substitute.For<IUserRepository>();
         var hasher = new PasswordHasher<User>();
-        var service = new UserService(repo, hasher);
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo);
 
         string email = "new@example.com";
         string password = "Example123!";
