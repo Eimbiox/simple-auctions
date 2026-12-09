@@ -223,10 +223,12 @@ En budläggning går från endpoint till BidRepository, som kontrollerar att auk
 | --- | --- | --- |
 | POST | /api/users | Registrera användare |
 | GET | /api/users/{id} | Visa egen användare (inloggning krävs) |
+| GET | /api/users/me/auctions | Visa egna auktioner, även ej startade och avbrutna (inloggning krävs) |
 | POST | /api/auth/login | Logga in |
 | GET | /api/auth/login | Kontrollera inloggning |
 | DELETE | /api/auth/login | Logga ut (både användare och admin) |
 | POST | /api/admin/login | Logga in som admin |
+| DELETE | /api/auth/login | Logga ut som admin (samma endpoint som för användare) |
 | POST | /api/admin/auctions/{id}/cancel | Avbryt auktion (admin krävs) |
 | GET | /api/auctions | Lista auktioner |
 | GET | /api/auctions/{id} | Visa auktion, bud och resultat |

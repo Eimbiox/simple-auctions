@@ -11,6 +11,7 @@ Manusen kommer från den utforskande testningen i Postman. De är automatiserade
 4. [Åtkomst till användare](#atkomst) – user
 5. [Utloggning](#utloggning) – user
 6. [Avbryta auktion](#avbryta-auktion) – admin
+7. [Egna auktioner](#egna-auktioner) – user
 
 ## Gemensamma förutsättningar
 - API:et körs enligt README på `http://localhost:5000`.
@@ -99,6 +100,21 @@ Förutsättning: en vanlig användare finns och har skapat en auktion med `POST 
 | C-06 | Efter admin-logout | `DELETE /api/auth/login`, sedan `POST /api/admin/auctions/{id}/cancel` | 401 (visar att logout loggar ut admin) | 401 ✅ |
 
 Avslutad auktion (nu ≥ sluttid) ska ge 400. Det går inte att framkalla via API:et, eftersom en auktion inte kan fås att gå ut snabbt. Fallet täcks av enhetstesterna i `AdminServiceTests`.
+
+<a id="egna-auktioner"></a>
+
+## 7. Egna auktioner (`GET /api/users/me/auctions`)
+
+Förutsättning: två nya användare, säljare A och säljare B, med unika e-postadresser.
+
+| ID | Testfall | Steg | Förväntat | Faktiskt |
+|---|---|---|---|---|
+| M-01 | Inte inloggad | Logga ut, `GET /api/users/me/auctions` | 401 | 401 ✅ |
+| M-02 | Inloggad utan auktioner | Logga in som B (som inte har skapat något), `GET /api/users/me/auctions` | 200, tom lista `[]` | 200, `[]` ✅ |
+| M-03 | Bara egna auktioner | Logga in som A och skapa en auktion, anteckna id:t. Logga ut, logga in som B och skapa en auktion, anteckna id:t. `GET /api/users/me/auctions` | 200. Listan innehåller B:s auktion men inte A:s, och alla auktioner har samma `sellerId`. | 200 ✅ |
+| M-04 | Efter utloggning | `DELETE /api/auth/login`, sedan `GET /api/users/me/auctions` | 401 | 401 ✅ |
+
+Att ej startade, startade och avbrutna auktioner alla kommer med täcks av integrationstesterna i `UserIntegrationTests`.
 
 ---
 
