@@ -277,4 +277,29 @@ public class AuctionServiceTests
 
         Assert.Equal(3, Assert.Single(auctions).Id);
     }
+
+    [Fact]
+    public async Task ListAuctionsAsync_FiltersOnCategory()
+    {
+        var service = ServiceReturning(Ongoing(1, category: "Ljud"), Ongoing(2, category: "Spel"));
+
+        var (_, auctions) = await service.ListAuctionsAsync(null, "Spel", null);
+
+        Assert.Equal(2, Assert.Single(auctions).Id);
+    }
+
+    [Theory]
+    [InlineData("active", null, null, ListAuctionsResult.InvalidStatus)]
+    [InlineData(null, "ljud", null, ListAuctionsResult.InvalidCategory)]
+    [InlineData(null, null, "name", ListAuctionsResult.InvalidSort)]
+    public async Task ListAuctionsAsync_ReturnsError_WhenQueryIsInvalid(
+        string? status, string? category, string? sort, ListAuctionsResult expected)
+    {
+        var service = ServiceReturning(Ongoing(1));
+
+        var (result, auctions) = await service.ListAuctionsAsync(status, category, sort);
+
+        Assert.Equal(expected, result);
+        Assert.Empty(auctions);
+    }
 }
