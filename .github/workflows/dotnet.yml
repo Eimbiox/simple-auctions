@@ -196,7 +196,7 @@ jobs:
           cat "$RUNNER_TEMP/api.log"
           exit 1
       - name: Install Newman
-        run: npm install -g newman
+        run: npm install -g newman@6
       # auctions-collectionen använder BASE_URL, de andra baseUrl.
       - name: Run Postman collections
         run: |
