@@ -105,16 +105,19 @@ Avslutad auktion (nu ≥ sluttid) ska ge 400. Det går inte att framkalla via AP
 
 ## 7. Egna auktioner (`GET /api/users/me/auctions`)
 
-Förutsättning: två nya användare, säljare A och säljare B, med unika e-postadresser.
+Förutsättning: två nya användare, säljare A och säljare B, med unika e-postadresser, och admin `admin@example.com` / `Admin123!`. Manuset följer mappen "User - my auctions" i Postman och ska köras i ordning.
 
 | ID | Testfall | Steg | Förväntat | Faktiskt |
 |---|---|---|---|---|
 | M-01 | Inte inloggad | Logga ut, `GET /api/users/me/auctions` | 401 | 401 ✅ |
-| M-02 | Inloggad utan auktioner | Logga in som B (som inte har skapat något), `GET /api/users/me/auctions` | 200, tom lista `[]` | 200, `[]` ✅ |
-| M-03 | Bara egna auktioner | Logga in som A och skapa en auktion, anteckna id:t. Logga ut, logga in som B och skapa en auktion, anteckna id:t. `GET /api/users/me/auctions` | 200. Listan innehåller B:s auktion men inte A:s, och alla auktioner har samma `sellerId`. | 200 ✅ |
-| M-04 | Efter utloggning | `DELETE /api/auth/login`, sedan `GET /api/users/me/auctions` | 401 | 401 ✅ |
+| M-02 | Inloggad utan auktioner | Registrera och logga in som A, skapa en auktion och anteckna id:t. Logga ut. Registrera och logga in som B (som inte har skapat något), `GET /api/users/me/auctions` | 200, tom lista `[]` | 200, `[]` ✅ |
+| M-03 | Bara egna auktioner, ny auktion | Som B: skapa en auktion och anteckna id:t, sedan `GET /api/users/me/auctions` | 200. Listan innehåller B:s auktion men inte A:s. B:s auktion har `status` `"NotStarted"`, `highestBid` `null` och `winnerId` `null`. | 200, NotStarted ✅ |
+| M-04 | Pågående auktion visar högsta bud | Som B: `POST /api/auctions/{B:s id}/start`. Logga ut, logga in som A och lägg ett bud på 150 med `POST /api/auctions/{B:s id}/bids`. Logga ut, logga in som B, `GET /api/users/me/auctions` | 200. B:s auktion har `status` `"Ongoing"`, `highestBid` `150` och `winnerId` `null` (ingen vinnare medan den pågår). | 200, Ongoing, 150 ✅ |
+| M-05 | Avbruten auktion visar inget bud och ingen vinnare | Logga ut, logga in som admin, `POST /api/admin/auctions/{B:s id}/cancel`. Logga ut, logga in som B, `GET /api/users/me/auctions` | 200. B:s auktion har `status` `"Cancelled"`, `highestBid` `null` och `winnerId` `null`, trots att A har budat. | 200, Cancelled ✅ |
+| M-06 | Efter utloggning | `DELETE /api/auth/login`, sedan `GET /api/users/me/auctions` | 401 | 401 ✅ |
+En avslutad auktion (status `"Ended"` med slutpris och vinnarens id) går inte att framkalla via API:et, eftersom en auktion inte kan fås att gå ut snabbt. Fallet täcks av enhetstesterna `ShowsWinner_WhenAuctionHasEnded` och `ShowsNoWinner_WhenEndedAuctionHasNoBids` i `UserTests`, och gränsvärdet "exakt på sluttiden" av `AuctionRulesTests`.
 
-Att ej startade, startade och avbrutna auktioner alla kommer med täcks av integrationstesterna i `UserIntegrationTests`.
+Att ej startade, startade och avbrutna auktioner alla kommer med från databasen täcks av integrationstesterna i `UserIntegrationTests`.
 
 ---
 
