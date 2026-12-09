@@ -74,8 +74,8 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
     {
         var auction = summary.Auction;
         var endTime = auction.EndTime!.Value;
-        return new(auction.Id, auction.Name, auction.Category, auction.StartPrice, 0,
-            endTime, now >= endTime ? "ended" : "ongoing");
+                return new(auction.Id, auction.Name, auction.Category, summary.HighestBid ?? auction.StartPrice,
+            summary.BidCount, endTime, now >= endTime ? "ended" : "ongoing");
     }
 }
 
