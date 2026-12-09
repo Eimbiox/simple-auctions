@@ -298,6 +298,39 @@
           "response": []
         },
         {
+          "name": "Lista - ej startad syns inte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Ej startad auktion syns inte\", () => {",
+                  "    const id = Number(pm.collectionVariables.get(\"auctionId\"));",
+                  "    pm.expect(pm.response.json().map(a => a.id)).to.not.include(id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Starta auktion - ej inloggad",
           "event": [
             {
@@ -571,6 +604,276 @@
                 "auctions",
                 "{{auctionId}}",
                 "start"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Lista auktioner",
+      "item": [
+        {
+          "name": "Lista - utloggad, standard",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "const mine = list.find(a => a.id === Number(pm.collectionVariables.get(\"auctionId\")));",
+                  "pm.test(\"Startade auktionen syns\", () => pm.expect(mine).to.exist);",
+                  "pm.test(\"Pris är startpris och 0 bud\", () => {",
+                  "    pm.expect(mine.currentPrice).to.eql(500);",
+                  "    pm.expect(mine.bidCount).to.eql(0);",
+                  "});",
+                  "pm.test(\"Bara pågående\", () => list.forEach(a => pm.expect(a.status).to.eql(\"ongoing\")));",
+                  "pm.test(\"Ingen vinnare visas\", () => list.forEach(a => pm.expect(a).to.not.have.property(\"winnerId\")));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - kategori",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Bara Ljud\", () => list.forEach(a => pm.expect(a.category).to.eql(\"Ljud\")));",
+                  "pm.test(\"Auktionen syns\", () =>",
+                  "    pm.expect(list.map(a => a.id)).to.include(Number(pm.collectionVariables.get(\"auctionId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?category=Ljud",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Ljud"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - avslutade",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test(\"Bara avslutade\", () => list.forEach(a => pm.expect(a.status).to.eql(\"ended\")));",
+                  "pm.test(\"Pågående auktion syns inte\", () =>",
+                  "    pm.expect(list.map(a => a.id)).to.not.include(Number(pm.collectionVariables.get(\"auctionId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?status=ended",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "ended"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - sortera på pris",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const prices = pm.response.json().map(a => a.currentPrice);",
+                  "pm.test(\"Lägst pris först\", () =>",
+                  "    prices.forEach((p, i) => { if (i > 0) pm.expect(p).to.be.at.least(prices[i - 1]); }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?sort=price",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "price"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - ogiltig status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Har felmeddelande\", () => pm.expect(pm.response.json().message).to.include(\"Invalid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?status=active",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - ogiltig kategori",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Har felmeddelande\", () => pm.expect(pm.response.json().message).to.include(\"Invalid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?category=ljud",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "ljud"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Lista - ogiltig sortering",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Har felmeddelande\", () => pm.expect(pm.response.json().message).to.include(\"Invalid\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auctions?sort=name",
+              "host": [
+                "{{BASE_URL}}"
+              ],
+              "path": [
+                "api",
+                "auctions"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "name"
+                }
               ]
             }
           },
