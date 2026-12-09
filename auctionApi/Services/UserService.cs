@@ -2,6 +2,7 @@ using System.Net.Mail;
 using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 using Microsoft.AspNetCore.Identity;
 using MySqlConnector;
 
@@ -100,7 +101,48 @@ public class UserService
 
     public async Task<List<MyAuctionDto>> GetMyAuctionsAsync(int sellerId)
     {
-        return null;
+        var auctions = await _auctionRepo.GetAllAuctionsBySellerIdAsync(sellerId);
+        List<MyAuctionDto> myAuctions = [];
+
+        foreach (var auction in auctions)
+        {
+            var status = AuctionRules.GetStatus(auction, DateTimeOffset.UtcNow);
+
+            decimal? highestBid = null;
+            int? winnerId = null;
+
+            if (status == AuctionStatus.Ongoing || status == AuctionStatus.Ended)
+            {
+                var bids = await _bidRepo.GetByAuctionAsync(auction.Id);
+
+                
+                if (bids.Count > 0)
+                {
+                    highestBid = bids[0].Amount;
+
+                    if (status == AuctionStatus.Ended)
+                    {
+                        winnerId = bids[0].BuyerId;
+                    }
+                }
+            }
+
+            myAuctions.Add(new MyAuctionDto(
+                auction.Id,
+                auction.Name,
+                auction.Description,
+                auction.StartPrice,
+                auction.Category,
+                auction.DurationDays,
+                auction.StartTime,
+                auction.EndTime,
+                auction.CancelledAt,
+                status,
+                highestBid,
+                winnerId));
+        }
+
+        return myAuctions;
     }
 
 }

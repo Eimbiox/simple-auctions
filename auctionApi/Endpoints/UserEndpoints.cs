@@ -1,7 +1,6 @@
 using AuctionApi.DTOs;
 using AuctionApi.Repositories.Interfaces;
 using AuctionApi.Services;
-using AuctionApi.Models;
 
 namespace AuctionApi.Endpoints;
 
@@ -37,12 +36,12 @@ public static class UserEndpoints
             return user is null ? Results.NotFound() : Results.Ok(new UserResponseDto(user.Id, user.Email));
         });
 
-        app.MapGet("/api/users/me/auctions", async (HttpContext context, IAuctionRepository repository) =>
+        app.MapGet("/api/users/me/auctions", async (HttpContext context, UserService service) =>
         {
             int? userId = context.Session.GetInt32("UserId");
             if (userId is null) return Results.Unauthorized();
 
-            List<Auction> auctions = await repository.GetAllAuctionsBySellerIdAsync(userId.Value);
+            var auctions = await service.GetMyAuctionsAsync(userId.Value);
 
             return Results.Ok(auctions);
             
