@@ -10,7 +10,18 @@ public static class AuctionEndpoints
     public static void MapAuctionEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions");
-        group.MapGet("", async (IAuctionRepository repository) => Results.Ok(await repository.GetAllAsync()));
+        // Öppen för alla. Filter och sortering via query string, t.ex. ?status=ended&category=Ljud&sort=price
+        group.MapGet("", async (string? status, string? category, string? sort, AuctionService service) =>
+        {
+            var (result, auctions) = await service.ListAuctionsAsync(status, category, sort);
+            return result switch
+            {
+                ListAuctionsResult.Listed => Results.Ok(auctions),
+                ListAuctionsResult.InvalidStatus => Results.BadRequest(new { message = "Invalid status. Valid values are: ongoing, ended." }),
+                ListAuctionsResult.InvalidCategory => Results.BadRequest(new { message = "Invalid category. Valid categories are: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt." }),
+                _ => Results.BadRequest(new { message = "Invalid sort. Valid values are: ending, price, bids." })
+            };
+        });
         group.MapGet("/{id:int}", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
         {
             var auction = await auctions.GetByIdAsync(id);
