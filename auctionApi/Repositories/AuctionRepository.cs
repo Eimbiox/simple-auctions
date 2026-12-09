@@ -27,6 +27,8 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         return auctions;
     }
 
+    public Task<List<AuctionSummary>> GetSummariesAsync() => throw new NotImplementedException();
+
     public async Task<Auction?> GetByIdAsync(int id)
     {
         await using var connection = new MySqlConnection(connectionString);

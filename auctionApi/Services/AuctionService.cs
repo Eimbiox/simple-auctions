@@ -1,3 +1,4 @@
+using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
 
@@ -43,6 +44,10 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
 
         return (StartAuctionResult.Started, auction with { StartTime = startTime, EndTime = endTime });
     }
+
+    // Listar pågående eller avslutade auktioner med filter och sortering.
+    public Task<(ListAuctionsResult Result, List<AuctionListItemDto> Auctions)> ListAuctionsAsync(
+        string? status, string? category, string? sort) => throw new NotImplementedException();
 }
 
 public enum StartAuctionResult
@@ -51,4 +56,12 @@ public enum StartAuctionResult
     NotFound,
     NotSeller,
     CannotStart // redan startad eller avbruten
+}
+
+public enum ListAuctionsResult
+{
+    Listed,
+    InvalidStatus,
+    InvalidCategory,
+    InvalidSort
 }
