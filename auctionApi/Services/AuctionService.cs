@@ -46,8 +46,30 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
     }
 
     // Listar pågående eller avslutade auktioner med filter och sortering.
-    public Task<(ListAuctionsResult Result, List<AuctionListItemDto> Auctions)> ListAuctionsAsync(
-        string? status, string? category, string? sort) => throw new NotImplementedException();
+    public async Task<(ListAuctionsResult Result, List<AuctionListItemDto> Auctions)> ListAuctionsAsync(
+        string? status, string? category, string? sort)
+    {
+        status ??= "ongoing";
+        var now = time.GetUtcNow();
+
+        // Ej startade och avbrutna visas aldrig i listan.
+        var auctions = (await repository.GetSummariesAsync())
+            .Where(s => s.Auction.StartTime is not null && s.Auction.CancelledAt is null)
+            .Select(s => ToListItem(s, now))
+            .Where(a => a.Status == status)
+            .ToList();
+
+        return (ListAuctionsResult.Listed, auctions);
+    }
+
+    // Gör om en auktion till en rad i listan. Avslutad när nu >= sluttid.
+    private static AuctionListItemDto ToListItem(AuctionSummary summary, DateTimeOffset now)
+    {
+        var auction = summary.Auction;
+        var endTime = auction.EndTime!.Value;
+        return new(auction.Id, auction.Name, auction.Category, auction.StartPrice, 0,
+            endTime, now >= endTime ? "ended" : "ongoing");
+    }
 }
 
 public enum StartAuctionResult
