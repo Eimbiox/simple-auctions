@@ -31,6 +31,19 @@ Vi säljer **begagnad elektronik**.
   finns inte 404, redan startad eller avbruten 400, startad 200.
 - Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt. Kategorin måste stämma exakt (stor bokstav först), annars 400.
 
+## Lista auktioner
+- `GET /api/auctions` är öppen för alla, även utloggade.
+- Listan visar bara pågående och avslutade auktioner. Ej startade och avbrutna visas aldrig här.
+- Filter (frivilliga, går att kombinera):
+  - `status`: `ongoing` (standard) eller `ended`.
+  - `category`: en av kategorierna, exakt som vid skapande.
+- Sortering med `sort`:
+  - `ending` (standard): den som slutar först överst.
+  - `price`: lägst aktuellt pris först.
+  - `bids`: flest bud först.
+- Ogiltigt värde på `status`, `category` eller `sort` ger 400.
+- Varje auktion i listan visar id, namn, kategori, aktuellt pris (högsta bud, annars startpris), antal bud, sluttid och status. Vinnaren visas inte.
+
 ## Status
 | Status     | När                             | Vem ser den        |
 |------------|---------------------------------|--------------------|
