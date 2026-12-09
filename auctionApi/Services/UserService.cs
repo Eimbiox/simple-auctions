@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -95,6 +96,11 @@ public class UserService
             // mellan kontrollen ovan och sparandet. Behandla det som "finns redan".
             return null;
         }
+    }
+
+    public async Task<List<MyAuctionDto>> GetMyAuctionsAsync(int sellerId)
+    {
+        return null;
     }
 
 }
