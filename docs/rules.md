@@ -30,6 +30,8 @@ Vi säljer **begagnad elektronik**.
 - Starta: `POST /api/auctions/{id}/start`. Ej inloggad 401, inte säljaren 403,
   finns inte 404, redan startad eller avbruten 400, startad 200.
 - Kategorier: Mobiler, Datorer, Ljud, Spel, Kameror, Övrigt. Kategorin måste stämma exakt (stor bokstav först), annars 400.
+- Egna auktioner: `GET /api/users/me/auctions` visar den inloggades auktioner, även ej startade, avslutade och avbrutna.
+  Säljaren tas från sessionen, så man kan bara se sina egna. Ej inloggad 401, annars 200 (tom lista om man inte har några).
 
 ## Status
 | Status     | När                             | Vem ser den        |
