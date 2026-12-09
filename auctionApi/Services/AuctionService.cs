@@ -1,6 +1,7 @@
 using AuctionApi.DTOs;
 using AuctionApi.Models;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 
 namespace AuctionApi.Services;
 
@@ -60,8 +61,9 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
 
         // Ej startade och avbrutna visas aldrig i listan.
         var filtered = (await repository.GetSummariesAsync())
-            .Where(s => s.Auction.StartTime is not null && s.Auction.CancelledAt is null)
-            .Select(s => ToListItem(s, now))
+            .Select(s => (Summary: s, Status: AuctionRules.GetStatus(s.Auction, now)))
+            .Where(x => x.Status is AuctionStatus.Ongoing or AuctionStatus.Ended)
+            .Select(x => ToListItem(x.Summary, x.Status))
             .Where(a => a.Status == status)
             .Where(a => category is null || a.Category == category);
 
@@ -75,13 +77,12 @@ public class AuctionService(IAuctionRepository repository, TimeProvider time)
         return (ListAuctionsResult.Listed, auctions);
     }
 
-    // Gör om en auktion till en rad i listan. Avslutad när nu >= sluttid.
-    private static AuctionListItemDto ToListItem(AuctionSummary summary, DateTimeOffset now)
+    // Gör om en auktion till en rad i listan. Status räknas ut av AuctionRules.GetStatus.
+    private static AuctionListItemDto ToListItem(AuctionSummary summary, AuctionStatus status)
     {
         var auction = summary.Auction;
-        var endTime = auction.EndTime!.Value;
         return new(auction.Id, auction.Name, auction.Category, summary.HighestBid ?? auction.StartPrice,
-            summary.BidCount, endTime, now >= endTime ? "ended" : "ongoing");
+            summary.BidCount, auction.EndTime!.Value, status == AuctionStatus.Ended ? "ended" : "ongoing");
     }
 }
 
