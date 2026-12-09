@@ -1,7 +1,0 @@
-$kind: collection
-name: "Simple Auctions: bids"
-variables:
-  baseUrl: ""
-  baseUrlB: ""
-  auctionId: ""
-  unstartedAuctionId: ""
