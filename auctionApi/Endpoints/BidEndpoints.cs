@@ -36,5 +36,11 @@ public static class BidEndpoints
             }
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
         });
+        group.MapGet("", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids) =>
+        {
+            if (await auctions.GetByIdAsync(id) is null) return Results.NotFound();
+            int? viewerId = context.Session.GetInt32("UserId");
+            return Results.Ok(BidHistory.ToItems(await bids.GetByAuctionAsync(id), viewerId));
+        });
     }
 }
