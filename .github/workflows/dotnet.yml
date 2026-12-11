@@ -216,3 +216,12 @@ jobs:
           path: |
             ${{ runner.temp }}/newman
             ${{ runner.temp }}/api.log
+
+  # Driftsätter till Render, bara vid push till main och när alla tester har gått igenom.
+  deploy:
+    needs: [ api-tests ]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
