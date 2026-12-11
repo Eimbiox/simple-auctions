@@ -30,6 +30,7 @@ Status: alla sex fynd och det extra fyndet 7 är åtgärdade med TDD (rött test
 | 5 | Lägsta bud: startpris eller högsta bud + 20 kr (belopp > 0) | Hög | Både 0 och -5 sparades. Ett negativt bud kunde också bli "högsta bud". Belopp > 0 i `Validate`, startpris och +20 kr-regeln i `Check`. | 03-12-2026 (belopp > 0), 04-12-2026 (startpris och +20 kr) |
 | 6 | Obligatoriskt `amount` | Medel | `CreateBidDto(decimal Amount)` gav 0 när fältet saknades. Sedan fynd 5 (belopp ≤ 0) åtgärdades gav `{}` redan 400, men med det missvisande meddelandet "Amount must be greater than zero.". Nu är `Amount` `decimal?` och ett saknat fält ger 400 med "Amount is required.". | 08-12-2026 |
 | 7 | Samtidiga bud får inte båda bli sparade (högsta bud + 20 kr gäller även vid samtidighet) | Hög | Hittat vid planering av integrationstester, inte i Postman. Läsning av högsta bud och insert var två steg utan lås, så flera samtidiga bud kunde passera. Nu körs `CreateAsync` i en transaktion som låser auktionsraden med `SELECT ... FOR UPDATE`. | 07-12-2026 |
+| 8 | Budgivarens id röjs för alla | Medel | Hittat vid planering av integrationstester, inte i Postman. Säkerhetsfynd 11-12-2026 |
 
 ## Tester per fynd
 
