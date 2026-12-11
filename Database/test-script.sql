@@ -16,7 +16,13 @@ CREATE TABLE users (
 CREATE TABLE auctions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(200) NOT NULL,
-    end_time DATETIME(6) NOT NULL COMMENT 'UTC',
+    description TEXT NOT NULL,
+    start_price DECIMAL(12,2) NOT NULL,
+    category VARCHAR(20) NOT NULL,
+    duration_days INT NOT NULL,
+    start_time DATETIME(6) NULL COMMENT 'UTC, NULL = ej startad',
+    end_time DATETIME(6) NULL COMMENT 'UTC, sätts vid start',
+    cancelled_at DATETIME(6) NULL COMMENT 'UTC, NULL = inte avbruten',
     seller_id INT NOT NULL,
     FOREIGN KEY (seller_id) REFERENCES users(id)
 ) ENGINE=InnoDB;

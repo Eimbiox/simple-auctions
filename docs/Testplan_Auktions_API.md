@@ -65,7 +65,7 @@ Fylls i efter varje testomgång. Inga tester har körts inom ramen för denna pl
 | Startpris, minsta höjning, maxbelopp och förbud mot bud på egen auktion saknas | Att bekräfta |
 | Budgivarens id visas för alla | Att bekräfta |
 | Användarnamn saknas och lösenord på 1 tecken godkänns | Att bekräfta |
-| Auktioner saknar beskrivning, startpris, kategori och start av säljaren | Att bekräfta |
+| Auktioner saknar beskrivning, startpris, kategori och start av säljaren | Åtgärdat: fälten i PR #3, start i PR #19. Se `docs/testmanus-auctions.md` |
 | Admin är en egen klass med egen tabell. | Beslutat 2026-11-30 |
 
 ### Kvarvarande begränsningar och risker

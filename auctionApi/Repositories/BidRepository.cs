@@ -28,32 +28,57 @@ public class BidRepository(IConfiguration configuration) : IBidRepository
         return bids;
     }
 
-    public async Task<(Bid? Bid, string? Error, bool Found)> CreateAsync(int auctionId, decimal amount, int buyerId)
+    public async Task<(Bid? Bid, BidError? Error, bool Found)> CreateAsync(int auctionId, decimal amount, int buyerId)
     {
         await using var connection = new MySqlConnection(connectionString);
         await connection.OpenAsync();
-        await using (var command = new MySqlCommand(
-            "SELECT id FROM auctions WHERE id = @id;", connection))
+        await using var transaction = await connection.BeginTransactionAsync();
+
+        // Låser auktionsraden tills transaktionen är klar. Samtidiga bud på samma auktion köar här,
+        // så varje bud ser det högsta budet som föregående bud sparade (annars kan flera passera).
+        await using (var lockCommand = new MySqlCommand(
+            "SELECT id FROM auctions WHERE id = @id FOR UPDATE;", connection, transaction))
         {
-            command.Parameters.AddWithValue("@id", auctionId);
-            if (await command.ExecuteScalarAsync() is null)
-                return (null, "Auction not found.", false);
+            lockCommand.Parameters.AddWithValue("@id", auctionId);
+            if (await lockCommand.ExecuteScalarAsync() is null)
+                return (null, null, false);
         }
 
-        string? error = BidRules.Validate(amount);
-        if (error is not null)
-            return (null, error, true);
+        var auction = await new AuctionRepository(configuration).GetByIdAsync(auctionId);
+        if (auction is null)
+            return (null, null, false);
+
+        decimal? highestBid = null;
+        int? highestBidderId = null;
+        await using (var command = new MySqlCommand("""
+            SELECT amount, buyer_id FROM bids
+            WHERE auction_id = @id ORDER BY amount DESC, id LIMIT 1;
+            """, connection, transaction))
+        {
+            command.Parameters.AddWithValue("@id", auctionId);
+            await using var reader = await command.ExecuteReaderAsync();
+            if (await reader.ReadAsync())
+            {
+                highestBid = reader.GetDecimal("amount");
+                highestBidderId = reader.GetInt32("buyer_id");
+            }
+        }
 
         var now = DateTimeOffset.UtcNow;
+        var error = BidRules.Check(new BidContext(auction, buyerId, amount, now, highestBid, highestBidderId));
+        if (error is not null)
+            return (null, error, true); // transaktionen rullas tillbaka när den avslutas utan Commit
+
         await using var insert = new MySqlCommand("""
             INSERT INTO bids (amount, time, buyer_id, auction_id)
             VALUES (@amount, @time, @buyer, @auction);
-            """, connection);
+            """, connection, transaction);
         insert.Parameters.AddWithValue("@amount", amount);
         insert.Parameters.AddWithValue("@time", now.UtcDateTime);
         insert.Parameters.AddWithValue("@buyer", buyerId);
         insert.Parameters.AddWithValue("@auction", auctionId);
         await insert.ExecuteNonQueryAsync();
+        await transaction.CommitAsync();
         var bid = new Bid(checked((int)insert.LastInsertedId), amount, now, buyerId, auctionId);
         return (bid, null, true);
     }

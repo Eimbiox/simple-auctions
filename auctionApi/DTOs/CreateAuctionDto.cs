@@ -1,3 +1,3 @@
 namespace AuctionApi.DTOs;
 
-public record CreateAuctionDto(string Name, DateTimeOffset EndTime);
+public record CreateAuctionDto(string Name, string Description, decimal StartPrice, string Category, int DurationDays);

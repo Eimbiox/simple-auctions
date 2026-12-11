@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/auctionApi/">
+    <Project Path="auctionApi/AuctionApi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SimpleAuctions.IntegrationTests/SimpleAuctions.IntegrationTests.csproj" />
+    <Project Path="tests/SimpleAuctions.UnitTests/SimpleAuctions.UnitTests.csproj" />
+  </Folder>
+</Solution>

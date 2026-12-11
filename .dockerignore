@@ -1,0 +1,10 @@
+**/bin
+**/obj
+.git
+.github
+.env
+**/*.env
+tests
+docs
+Database
+postman
