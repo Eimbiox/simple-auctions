@@ -47,6 +47,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 });
 app.UseSession();
 app.MapGet("/", () => Results.Ok(new { message = "Simple Auctions API" }));
+app.MapGet("/health", () => Results.Ok());
 app.MapUserEndpoints();
 app.MapAdminEndpoints();
 app.MapAuthEndpoints();
