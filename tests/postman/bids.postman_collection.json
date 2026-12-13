@@ -346,6 +346,70 @@
           ]
         },
         {
+          "name": "H01 Bid history as buyer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlB}}/api/auctions/{{auctionId}}/bids",
+              "host": [
+                "{{baseUrlB}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{auctionId}}",
+                "bids"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No bid reveals the buyer\", () => pm.response.json().forEach(b => pm.expect(b).to.not.have.property(\"buyerId\")));",
+                  "pm.test(\"Own bid is marked as mine\", () => pm.expect(pm.response.json()[0].isMine).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H02 Bid history as seller",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/{{auctionId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{auctionId}}",
+                "bids"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No bid reveals the buyer\", () => pm.response.json().forEach(b => pm.expect(b).to.not.have.property(\"buyerId\")));",
+                  "pm.test(\"Seller's view has no bid marked as mine\", () => pm.response.json().forEach(b => pm.expect(b.isMine).to.eql(false)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "B03 Seller bids on own auction",
           "request": {
             "method": "POST",
