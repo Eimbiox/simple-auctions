@@ -224,6 +224,7 @@ En budläggning går från endpoint till BidRepository, som kontrollerar att auk
 | POST | /api/users | Registrera användare |
 | GET | /api/users/{id} | Visa egen användare (inloggning krävs) |
 | GET | /api/users/me/auctions | Visa egna auktioner, även ej startade och avbrutna (inloggning krävs) |
+| GET | /api/users/me/bids | Visa auktioner man har budat på, även avslutade och avbrutna (inloggning krävs) |
 | POST | /api/auth/login | Logga in |
 | GET | /api/auth/login | Kontrollera inloggning |
 | DELETE | /api/auth/login | Logga ut (både användare och admin) |

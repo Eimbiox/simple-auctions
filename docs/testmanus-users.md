@@ -12,6 +12,7 @@ Manusen kommer från den utforskande testningen i Postman. De är automatiserade
 5. [Utloggning](#utloggning) – user
 6. [Avbryta auktion](#avbryta-auktion) – admin
 7. [Egna auktioner](#egna-auktioner) – user
+8. [Auktioner man har budat på](#mina-bud) – user
 
 ## Gemensamma förutsättningar
 - API:et körs enligt README på `http://localhost:5000`.
@@ -118,6 +119,25 @@ Förutsättning: två nya användare, säljare A och säljare B, med unika e-pos
 En avslutad auktion (status `"Ended"` med slutpris och vinnarens id) går inte att framkalla via API:et, eftersom en auktion inte kan fås att gå ut snabbt. Fallet täcks av enhetstesterna `ShowsWinner_WhenAuctionHasEnded` och `ShowsNoWinner_WhenEndedAuctionHasNoBids` i `UserTests`, och gränsvärdet "exakt på sluttiden" av `AuctionRulesTests`.
 
 Att ej startade, startade och avbrutna auktioner alla kommer med från databasen täcks av integrationstesterna i `UserIntegrationTests`.
+
+---
+
+<a id="mina-bud"></a>
+
+## 8. Auktioner man har budat på (`GET /api/users/me/bids`)
+
+Förutsättning: tre nya användare, en säljare och köparna A och B, med unika e-postadresser, och admin `admin@example.com` / `Admin123!`. Manuset följer mappen "User - my bids" i Postman och ska köras i ordning.
+
+| ID | Testfall | Steg | Förväntat | Faktiskt |
+|---|---|---|---|---|
+| B-01 | Inte inloggad | Logga ut, `GET /api/users/me/bids` | 401 | 401 ✅ |
+| B-02 | Inloggad utan bud | Som säljaren: skapa och starta auktion X och Y, anteckna id:n. Logga ut. Registrera A och B. Logga in som A, `GET /api/users/me/bids` | 200, tom lista `[]` | 200, `[]` ✅ |
+| B-03 | Flera bud på samma auktion, inget bud på en annan | Som A: bud 150 på X. Logga ut, logga in som B: bud 200 på X och 150 på Y. Logga ut, logga in som A: bud 250 på X, sedan `GET /api/users/me/bids` | 200. X finns med **en** gång trots två bud. Y finns inte med. X har `status` `"Ongoing"`, `highestBid` `250` och `winnerId` `null`. | 200, X en gång, Ongoing, 250 ✅ |
+| B-04 | Säljare som inte har budat | Logga ut, logga in som säljaren, `GET /api/users/me/bids` | 200, tom lista `[]`. Egna auktioner räknas inte. | 200, `[]` ✅ |
+| B-05 | Avbruten auktion finns kvar i listan | Logga ut, logga in som admin, `POST /api/admin/auctions/{X}/cancel`. Logga ut, logga in som B, `GET /api/users/me/bids` | 200. X finns kvar med `status` `"Cancelled"`, `highestBid` `null` och `winnerId` `null`. Y har `status` `"Ongoing"` och `highestBid` `150`. | 200, Cancelled + Ongoing ✅ |
+| B-06 | Efter utloggning | `DELETE /api/auth/login`, sedan `GET /api/users/me/bids` | 401 | 401 ✅ |
+
+Status, högsta bud och vinnare räknas ut av samma kod som för egna auktioner (`ToAuctionDtosAsync` i `UserService`). En avslutad auktion med vinnare går inte att framkalla via API:et och täcks därför av enhetstesterna för egna auktioner.
 
 ---
 
