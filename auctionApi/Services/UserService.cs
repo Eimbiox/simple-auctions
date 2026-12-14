@@ -105,18 +105,20 @@ public class UserService
     public async Task<List<MyAuctionDto>> GetMyAuctionsAsync(int sellerId)
     {
         var auctions = await _auctionRepo.GetAllAuctionsBySellerIdAsync(sellerId);
-        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions);
+        // null = säljaren tittar, och säljaren ser alltid vinnaren
+        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions, null);
         return myAuctions;
     }
 
     public async Task<List<MyAuctionDto>> GetMyBidsAsync(int buyerId)
     {
         var auctions = await _auctionRepo.GetAuctionsByBuyerIdAsync(buyerId);
-        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions);
+        // köparen ser bara vinnaren om det är hen själv
+        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions, buyerId);
         return myAuctions;
     }
 
-    private async Task<List<MyAuctionDto>> ToAuctionDtosAsync(List<Auction> auctionsList)
+    private async Task<List<MyAuctionDto>> ToAuctionDtosAsync(List<Auction> auctionsList, int? viewerId)
     {
         List<MyAuctionDto> myAuctions = [];
         foreach (var auction in auctionsList)
@@ -137,7 +139,12 @@ public class UserService
 
                     if (status == AuctionStatus.Ended)
                     {
-                        winnerId = bids[0].BuyerId;
+                        // Visa vinnaren om det är säljaren som tittar,
+                        // eller om den som tittar är vinnaren själv.
+                        if (viewerId == null || viewerId == bids[0].BuyerId)
+                        {
+                            winnerId = bids[0].BuyerId;
+                        }
                     }
                 }
             }

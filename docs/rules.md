@@ -36,7 +36,8 @@ Vi säljer **begagnad elektronik**.
   En avslutad auktion visar slutpriset och vinnarens id. Ej startade och avbrutna auktioner visar inget bud och ingen vinnare.
 - Auktioner man har budat på: `GET /api/users/me/bids` visar alla auktioner där den inloggade har lagt minst ett bud, även avslutade och avbrutna.
   Köparen tas från sessionen. Ej inloggad 401, annars 200 (tom lista om man inte har budat). Varje auktion finns med en gång, även om man har budat flera gånger.
-  Status, högsta bud och vinnare visas på samma sätt som för egna auktioner. Egna auktioner räknas inte, eftersom man inte får buda på dem.
+  Status och högsta bud visas på samma sätt som för egna auktioner. Vinnarens id visas bara om man själv har vunnit, annars `null`.
+  Egna auktioner räknas inte, eftersom man inte får buda på dem.
 
 ## Lista auktioner
 - `GET /api/auctions` är öppen för alla, även utloggade.
