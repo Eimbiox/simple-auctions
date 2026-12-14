@@ -115,6 +115,30 @@ public class AuctionRepository(IConfiguration configuration) : IAuctionRepositor
         return myAuctions;
     }
 
+    // Alla auktioner där användaren har lagt minst ett bud, även avslutade och avbrutna.
+    public async Task<List<Auction>> GetAuctionsByBuyerIdAsync(int buyerId)
+    {
+        await using var connection = new MySqlConnection(connectionString);
+        await connection.OpenAsync();
+        string sql = $"""
+            SELECT {Columns} FROM auctions
+            WHERE id IN (SELECT auction_id FROM bids WHERE buyer_id = @buyerId)
+            ORDER BY id;
+            """;
+
+        await using var command = new MySqlCommand(sql, connection);
+        command.Parameters.AddWithValue("@buyerId", buyerId);
+
+        await using var reader = await command.ExecuteReaderAsync();
+        List<Auction> auctionsWithMyBids = [];
+        while (await reader.ReadAsync())
+        {
+            auctionsWithMyBids.Add(ReadAuction(reader));
+        }
+
+        return auctionsWithMyBids;
+    }
+
     private static Auction ReadAuction(MySqlDataReader reader) => new(
         reader.GetInt32("id"),
         reader.GetString("name"),

@@ -11,4 +11,5 @@ public interface IAuctionRepository
     Task CancelAsync(int id);
     Task<List<AuctionSummary>> GetSummariesAsync();
     Task<List<Auction>> GetAllAuctionsBySellerIdAsync(int id);
+    Task<List<Auction>> GetAuctionsByBuyerIdAsync(int buyerId);
 }

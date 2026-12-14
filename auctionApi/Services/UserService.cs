@@ -105,9 +105,21 @@ public class UserService
     public async Task<List<MyAuctionDto>> GetMyAuctionsAsync(int sellerId)
     {
         var auctions = await _auctionRepo.GetAllAuctionsBySellerIdAsync(sellerId);
-        List<MyAuctionDto> myAuctions = [];
+        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions);
+        return myAuctions;
+    }
 
-        foreach (var auction in auctions)
+    public async Task<List<MyAuctionDto>> GetMyBidsAsync(int buyerId)
+    {
+        var auctions = await _auctionRepo.GetAuctionsByBuyerIdAsync(buyerId);
+        List<MyAuctionDto> myAuctions = await ToAuctionDtosAsync(auctions);
+        return myAuctions;
+    }
+
+    private async Task<List<MyAuctionDto>> ToAuctionDtosAsync(List<Auction> auctionsList)
+    {
+        List<MyAuctionDto> myAuctions = [];
+        foreach (var auction in auctionsList)
         {
             var status = AuctionRules.GetStatus(auction, _time.GetUtcNow());
 
@@ -118,7 +130,7 @@ public class UserService
             {
                 var bids = await _bidRepo.GetByAuctionAsync(auction.Id);
 
-                
+
                 if (bids.Count > 0)
                 {
                     highestBid = bids[0].Amount;
@@ -131,21 +143,21 @@ public class UserService
             }
 
             myAuctions.Add(new MyAuctionDto(
-                auction.Id,
-                auction.Name,
-                auction.Description,
-                auction.StartPrice,
-                auction.Category,
-                auction.DurationDays,
-                auction.StartTime,
-                auction.EndTime,
-                auction.CancelledAt,
-                status,
-                highestBid,
-                winnerId));
-        }
+            auction.Id,
+            auction.Name,
+            auction.Description,
+            auction.StartPrice,
+            auction.Category,
+            auction.DurationDays,
+            auction.StartTime,
+            auction.EndTime,
+            auction.CancelledAt,
+            status,
+            highestBid,
+            winnerId));
 
+        }
         return myAuctions;
     }
-
 }
+

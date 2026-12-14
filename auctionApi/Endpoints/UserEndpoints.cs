@@ -46,5 +46,15 @@ public static class UserEndpoints
             return Results.Ok(auctions);
             
         });
+        app.MapGet("/api/users/me/bids", async (HttpContext context, UserService service) =>
+        {
+            int? userId = context.Session.GetInt32("UserId");
+            if (userId is null) return Results.Unauthorized();
+
+            var auctions = await service.GetMyBidsAsync(userId.Value);
+
+            return Results.Ok(auctions);
+            
+        });
     }
 }
