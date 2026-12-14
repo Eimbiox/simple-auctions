@@ -155,7 +155,7 @@ public class UserIntegrationTests
         var auctionRepo = new AuctionRepository(configuration);
         var sellerA = await CreateUserAsync();
         var sellerB = await CreateUserAsync();
-        await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerA.Id);
+        var auctionFromSellerA = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerA.Id);
         var otherSellersAuction = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, sellerB.Id);
 
         //Act
@@ -164,6 +164,7 @@ public class UserIntegrationTests
 
         //Assert
 
+        Assert.Contains(auctions, a => a.Id == auctionFromSellerA.Id);
         Assert.DoesNotContain(auctions, a => a.Id == otherSellersAuction.Id);
         Assert.All(auctions, a => Assert.Equal(sellerA.Id, a.SellerId));
     }
