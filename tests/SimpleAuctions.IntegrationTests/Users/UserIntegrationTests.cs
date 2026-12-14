@@ -132,7 +132,7 @@ public class UserIntegrationTests
         //Arrange
 
         var auctionRepo = new AuctionRepository(configuration);
-        var seller = await CreateSellerAsync();
+        var seller = await CreateUserAsync();
         var createdPhoneAuction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
         var createdComputerAuction = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, seller.Id);
 
@@ -153,8 +153,8 @@ public class UserIntegrationTests
         //Arrange
 
         var auctionRepo = new AuctionRepository(configuration);
-        var sellerA = await CreateSellerAsync();
-        var sellerB = await CreateSellerAsync();
+        var sellerA = await CreateUserAsync();
+        var sellerB = await CreateUserAsync();
         await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerA.Id);
         var otherSellersAuction = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, sellerB.Id);
 
@@ -174,7 +174,7 @@ public class UserIntegrationTests
         //Arrange
 
         var auctionRepo = new AuctionRepository(configuration);
-        var seller = await CreateSellerAsync();
+        var seller = await CreateUserAsync();
         var notStarted = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, seller.Id);
         var started = await auctionRepo.CreateAsync("Dator", "Begagnad", 500, "Datorer", 3, seller.Id);
         var cancelled = await auctionRepo.CreateAsync("Kamera", "Begagnad", 200, "Kameror", 3, seller.Id);
@@ -199,7 +199,7 @@ public class UserIntegrationTests
         //Arrange
 
         var auctionRepo = new AuctionRepository(configuration);
-        var seller = await CreateSellerAsync();
+        var seller = await CreateUserAsync();
 
         //Act
 
@@ -210,10 +210,137 @@ public class UserIntegrationTests
         Assert.Empty(auctions);
     }
 
-    // Skapar en säljare med unik e-post
-    private async Task<User> CreateSellerAsync()
+    [Fact]
+    public async Task GetAuctionsByBuyerIdAsync_ReturnsAuction_WhenBuyerHasBidOnIt()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateUserAsync();
+        var buyer = await CreateUserAsync();
+        var auction = await CreateStartedAuctionAsync(seller.Id);
+        await PlaceBidAsync(auction.Id, 150, buyer.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAuctionsByBuyerIdAsync(buyer.Id);
+
+        //Assert
+
+        Assert.Single(auctions);
+        Assert.Equal(auction.Id, auctions[0].Id);
+    }
+
+    [Fact]
+    public async Task GetAuctionsByBuyerIdAsync_DoesNotReturnAuctionsBuyerHasNotBidOn()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateUserAsync();
+        var buyerA = await CreateUserAsync();
+        var buyerB = await CreateUserAsync();
+        var auctionWithBidFromA = await CreateStartedAuctionAsync(seller.Id);
+        var auctionWithBidFromB = await CreateStartedAuctionAsync(seller.Id);
+        await PlaceBidAsync(auctionWithBidFromA.Id, 150, buyerA.Id);
+        await PlaceBidAsync(auctionWithBidFromB.Id, 150, buyerB.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAuctionsByBuyerIdAsync(buyerA.Id);
+
+        //Assert
+
+        Assert.Contains(auctions, a => a.Id == auctionWithBidFromA.Id);
+        Assert.DoesNotContain(auctions, a => a.Id == auctionWithBidFromB.Id);
+    }
+
+    [Fact]
+    public async Task GetAuctionsByBuyerIdAsync_ReturnsAuctionOnlyOnce_WhenBuyerHasBidSeveralTimes()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateUserAsync();
+        var buyerA = await CreateUserAsync();
+        var buyerB = await CreateUserAsync();
+        var auction = await CreateStartedAuctionAsync(seller.Id);
+        // B budar emellan, eftersom man inte får buda när man redan har högsta budet.
+        await PlaceBidAsync(auction.Id, 150, buyerA.Id);
+        await PlaceBidAsync(auction.Id, 200, buyerB.Id);
+        await PlaceBidAsync(auction.Id, 250, buyerA.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAuctionsByBuyerIdAsync(buyerA.Id);
+
+        //Assert
+
+        Assert.Single(auctions);
+        Assert.Equal(auction.Id, auctions[0].Id);
+    }
+
+    [Fact]
+    public async Task GetAuctionsByBuyerIdAsync_ReturnsCancelledAuction_WhenBuyerBidBeforeCancel()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var seller = await CreateUserAsync();
+        var buyer = await CreateUserAsync();
+        var auction = await CreateStartedAuctionAsync(seller.Id);
+        await PlaceBidAsync(auction.Id, 150, buyer.Id);
+        await auctionRepo.CancelAsync(auction.Id);
+
+        //Act
+
+        var auctions = await auctionRepo.GetAuctionsByBuyerIdAsync(buyer.Id);
+
+        //Assert
+
+        var cancelledAuction = Assert.Single(auctions);
+        Assert.NotNull(cancelledAuction.CancelledAt);
+    }
+
+    [Fact]
+    public async Task GetAuctionsByBuyerIdAsync_ReturnsEmptyList_WhenBuyerHasNoBids()
+    {
+        //Arrange
+
+        var auctionRepo = new AuctionRepository(configuration);
+        var buyer = await CreateUserAsync();
+
+        //Act
+
+        var auctions = await auctionRepo.GetAuctionsByBuyerIdAsync(buyer.Id);
+
+        //Assert
+
+        Assert.Empty(auctions);
+    }
+
+    private async Task<User> CreateUserAsync()
     {
         var userRepo = new UserRepository(configuration);
-        return await userRepo.CreateAsync($"seller-{Guid.NewGuid()}@example.com", "not-a-real-hash");
+        return await userRepo.CreateAsync($"user-{Guid.NewGuid()}@example.com", "not-a-real-hash");
+    }
+
+    
+    private async Task<Auction> CreateStartedAuctionAsync(int sellerId)
+    {
+        var auctionRepo = new AuctionRepository(configuration);
+        var auction = await auctionRepo.CreateAsync("Mobil", "Begagnad", 100, "Mobiler", 3, sellerId);
+        await auctionRepo.StartAsync(auction.Id, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddDays(3));
+        return auction;
+    }
+
+    
+    private async Task PlaceBidAsync(int auctionId, decimal amount, int buyerId)
+    {
+        var bidRepo = new BidRepository(configuration);
+        var (bid, error, found) = await bidRepo.CreateAsync(auctionId, amount, buyerId);
+        Assert.True(found);
+        Assert.Null(error);
+        Assert.NotNull(bid);
     }
 }
