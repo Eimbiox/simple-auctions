@@ -26,7 +26,7 @@ public static class AuctionRules
         return AuctionStatus.Ongoing;
     }
 
-        // Ej startade och avbrutna auktioner visas bara för säljaren och admin.
+    // Ej startade och avbrutna auktioner visas bara för säljaren och admin.
     public static bool CanView(AuctionStatus status, bool isSellerOrAdmin) =>
         isSellerOrAdmin || status is AuctionStatus.Ongoing or AuctionStatus.Ended;
 
