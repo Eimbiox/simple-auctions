@@ -82,6 +82,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | `GET /api/auctions/{id}` visar vinnaren för alla, och ej startade och avbrutna auktioner för alla | Åtgärdat i PR #37: 404 för den som inte får se auktionen, vinnaren bara för säljaren och admin |
 | `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner | Öppen |
 | Det finns ingen endpoint där admin ser alla auktioner i alla statusar | Öppen |
+| Bud på en ej startad eller avbruten auktion ger 400 "not ongoing" och avslöjar att den finns, medan `GET /api/auctions/{id}` ger 404 (PR #37) | Öppen, beslut krävs. Se avsnitt 5 |
 | Admin är en egen klass med egen tabell. | Beslutat 2026-11-30 |
 
 ### Kvarvarande begränsningar och risker
@@ -92,3 +93,43 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 - Smoke-testet efter driftsättning kontrollerar bara `/health`, inte några funktioner i API:et.
 - Prestanda- och lasttester ingår inte.
 - Tester av samtidiga bud kan visa fel men inte bevisa att fel saknas.
+
+## 5. AI-stöd och paritetskontroll
+
+Vi har använt Claude och Claude Code för projektledning, dokumentation, rubber ducking, kodning, PR-granskning, förklaringar i pseudokod och struktur. Vi ansvarar för att förstå och kontrollera resultatet. Vi jämför löpande våra källor till sanning: reglerna (`docs/rules.md`), koden, testerna och övrig dokumentation (testplan, testmanus, README, Trello).
+
+### Exempel där en ändring uppdaterade flera underlag: minsta höjning 10 kr → 20 kr
+
+Regeln ändrades i `docs/rules.md` den 27 november 2026 (commit `15eabd1`): "minst 10 kr högre" blev "minst **20 kr** högre", med exemplet 100 kr → 120 kr. Det krävde att flera underlag följde med:
+
+| Underlag | Vad som uppdaterades |
+| --- | --- |
+| Regler | `docs/rules.md` (minsta höjning 20 kr) |
+| Kod | `BidRules.MinRaise = 20m` (TDD-commit `703495e`, 4 december) |
+| Enhetstester | `Check_ReturnsTooLow_WhenRaiseIsLessThanTwentyKronor` och `Check_ReturnsNull_WhenRaiseIsAtLeastTwentyKronor` |
+| Integrationstester | `CreateAsync_SavesSecondBid_WhenRaiseIsExactlyTwentyKronor` och `CreateAsync_ReturnsTooLowAndDoesNotSave_WhenRaiseIsLessThanTwentyKronor` |
+| API-tester | Postman-samlingen `bids` (första bud 120, nästa 140, därefter 409/403/400) |
+| Testplan och Trello | testdata "minsta höjning (20 kr)" och kortet för budreglerna |
+
+### Paritetskontroll av dokumentationen mot koden
+
+Vid en genomgång av `Dev` jämfördes testplan, README och `rules.md` mot koden. Flera underlag var inaktuella: testplanen listade fynd som "Att bekräfta" fast de var åtgärdade, och README saknade nya endpoints, CI-steg och deploy. De rättades i PR #38 (README), #39 (rules.md) och #40 (testplan).
+
+En avvikelse som fortfarande är öppen: sedan PR #37 säger `rules.md` att `GET /api/auctions/{id}` ger 404 för ej startade och avbrutna auktioner, så att det inte avslöjas att de finns. Bud-endpointen svarar däremot fortfarande 400 ("The auction is not ongoing.") på en ej startad auktion, och vårt API-test B10 förväntar sig just det. Ett bud avslöjar alltså att en dold auktion finns. Regler, kod och test är inte samstämmiga här.
+
+**Beslut: inte fattat.** Gruppen väljer mellan två vägar:
+1. Bud-endpointen ger 404 för ej startade och avbrutna auktioner, och B10 (Postman, `docs/testmanus-bids.md`) uppdateras.
+2. Regeln justeras så att 400 vid bud på en ej startad auktion är avsiktligt, och det står i `rules.md` att bud-endpointen inte döljer auktionen.
+
+Tills beslutet är fattat står avvikelsen som öppen i tabellen i avsnitt 4.
+
+### Hur vi kontrollerade AI-genererad kod och tester
+
+- **Rött först.** Varje föreslaget test kördes och måste misslyckas av rätt skäl innan koden skrevs. Testet för samtidiga bud blev grönt redan vid första körningen. Det visade att testet var för svagt (10 budgivare räckte inte). Det skärptes till 30 budgivare i fem omgångar, blev rött, och blev grönt först efter att transaktionen och radlåset fanns.
+- **Granskning av en annan gruppmedlem** på varje PR. Exempel: Nikolais synpunkter på PR #18 och #33 ledde till ändringar innan merge.
+- **Körning i CI och lokalt**, inte bara läsning av förslaget: enhetstester, integrationstester mot databasen och Newman.
+- **Fel i AI:ns förslag som vi hittade:**
+  - Ett förslag på en `.git/info/exclude`-regel (`postman/`) dolde även `tests/postman`. Det upptäcktes när `git status` inte visade filerna, och rättades till `/postman/`.
+  - I utforskande-dokumentet hade två Postman-fall (B04 och B05) bytt plats. Det upptäcktes när dokumentet jämfördes mot samlingen.
+  - Ett Newman-jobb i CI (PR #24) föll eftersom samlingen inte matchade API-logiken. Felet låg i testdatan, inte i koden.
+- **Samstämmiga underlag kan dela ett felaktigt antagande.** Exemplet med 404 mot 400 ovan visar det: koden, testet B10 och budreglerna var överens om 400, men PR #37 införde principen att dolda auktioner ger 404, och den har bud-endpointen inte följt med i.
