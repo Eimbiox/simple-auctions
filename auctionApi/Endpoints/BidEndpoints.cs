@@ -10,11 +10,7 @@ public static class BidEndpoints
     public static void MapBidEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions/{id:int}/bids");
-        group.MapGet("", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
-        {
-            if (await auctions.GetByIdAsync(id) is null) return Results.NotFound();
-            return Results.Ok(await bids.GetByAuctionAsync(id));
-        });
+        
         group.MapPost("", async (int id, CreateBidDto data, HttpContext context, IBidRepository repository) =>
         {
             int? buyerId = context.Session.GetInt32("UserId");
@@ -35,6 +31,12 @@ public static class BidEndpoints
                 return Results.Json(new { message = result.Error.Message }, statusCode: statusCode);
             }
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
+        });
+        group.MapGet("", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids) =>
+        {
+            if (await auctions.GetByIdAsync(id) is null) return Results.NotFound();
+            int? viewerId = context.Session.GetInt32("UserId");
+            return Results.Ok(BidHistory.ToItems(await bids.GetByAuctionAsync(id), viewerId));
         });
     }
 }
