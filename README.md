@@ -2,7 +2,7 @@
 
 Kursprojekt i **Test, integration, leverans**: ett REST-API för engelska auktioner med begagnad elektronik. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
 
-Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #36).
+Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #37).
 
 ## Dokumentation
 
@@ -22,7 +22,7 @@ Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Te
 | `auctionApi/Program.cs` | Konfiguration, DI, session, JSON (enums som text), felhantering och registrering av endpoints |
 | `auctionApi/Endpoints/` | HTTP, session, grundvalidering och statuskoder (`User`, `Auth`, `Admin`, `Auction`, `Bid`) |
 | `auctionApi/Services/` | Affärslogik som enhetstestas med mockade repositories: `UserService`, `AdminService`, `AuctionService` |
-| `auctionApi/Rules/` | Rena regler utan databas: `BidRules` (budregler), `AuctionRules` + `AuctionStatus` (status), `BidHistory` (anonym budhistorik) |
+| `auctionApi/Rules/` | Rena regler utan databas: `BidRules` (budregler), `AuctionRules` + `AuctionStatus` (status och vem som ser auktion och vinnare), `BidHistory` (anonym budhistorik) |
 | `auctionApi/Repositories/` | Parameteriserad SQL och mappning från MySQL, med interfaces i `Interfaces/` |
 | `auctionApi/Models/` | `User`, `Admin`, `Auction`, `AuctionSummary` och `Bid` som records |
 | `auctionApi/DTOs/` | Data in till API:et och svar utan lösenordshash eller budgivar-id |
@@ -30,14 +30,14 @@ Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Te
 | `docker-compose.yml` | Lokal MySQL 8.4 som kör skripten första gången |
 | `Dockerfile` | Bygger API:et för driftsättning på Render |
 | `.github/workflows/` | `dotnet.yml` (CI) och `deploy.yml` (driftsättning) |
-| `tests/SimpleAuctions.UnitTests/` | xUnit + NSubstitute: budregler, budhistorik, auktionsstatus, `AuctionService`, `AdminService`, användarvalidering |
+| `tests/SimpleAuctions.UnitTests/` | xUnit + NSubstitute: budregler, budhistorik, auktionsstatus, synlighet, `AuctionService`, `AdminService`, användarvalidering |
 | `tests/SimpleAuctions.IntegrationTests/` | xUnit mot `simple_auctions_test`: användare, admin, auktioner, bud och samtidiga bud |
 | `tests/postman/` | API-tester för users, auctions och bids som körs med Newman i CI |
 | `docs/` | Regler, testplan, testmanus och utforskande testning |
 
 **Ett bud** går från `BidEndpoints` till `BidRepository.CreateAsync`. Repositoryn öppnar en transaktion och låser auktionsraden (`SELECT ... FOR UPDATE`), hämtar högsta budet och anropar `BidRules.Check`. Först om reglerna godkänner budet sparas det. Låset gör att samtidiga bud på samma auktion behandlas ett i taget.
 
-**Status** på en auktion lagras inte. Den räknas ut av `AuctionRules.GetStatus` från `start_time`, `end_time` och `cancelled_at`.
+**Status** på en auktion lagras inte. Den räknas ut av `AuctionRules.GetStatus` från `start_time`, `end_time` och `cancelled_at`. `AuctionRules.CanView` och `CanSeeWinner` avgör vem som får se auktionen och vinnaren.
 
 ## Kom igång
 
@@ -274,6 +274,8 @@ Hela regelverket finns i [docs/rules.md](docs/rules.md).
 - Man får inte buda på sin egen auktion (403) eller buda när man redan har högsta budet (409).
 - Budhistoriken är anonym: varje bud visar `amount`, `time` och `isMine`.
 - Högsta budet när tiden gått ut vinner. Avbrutna auktioner har ingen vinnare.
+- Vinnaren visas bara för säljaren och admin. Köparen ser att hen har vunnit i `GET /api/users/me/bids`.
+- Ej startade och avbrutna auktioner syns bara för säljaren och admin.
 
 ## Endpoints
 
@@ -290,7 +292,7 @@ Hela regelverket finns i [docs/rules.md](docs/rules.md).
 | POST | /api/admin/login | Logga in som admin | – |
 | POST | /api/admin/auctions/{id}/cancel | Avbryt auktion | admin |
 | GET | /api/auctions | Lista pågående eller avslutade auktioner | – |
-| GET | /api/auctions/{id} | Visa auktion, aktuellt pris, vinnare och anonym budhistorik | – |
+| GET | /api/auctions/{id} | Visa auktion, aktuellt pris, vinnare och anonym budhistorik. Ej startade och avbrutna ger 404 för andra än säljaren och admin. Vinnaren visas bara för säljaren och admin | – |
 | POST | /api/auctions | Skapa auktion (ej startad) | användare |
 | POST | /api/auctions/{id}/start | Starta egen auktion | användare (säljaren) |
 | GET | /api/auctions/{id}/bids | Anonym budhistorik, högsta bud först | – |
@@ -335,7 +337,7 @@ Lägg bud:
 | Inte inloggad | 401 |
 | Saknar behörighet (inte admin, inte säljaren, bud på egen auktion) | 403 |
 | Bryter mot en regel (för lågt bud, ej pågående auktion, ogiltig längd) | 400 |
-| Auktion eller användare finns inte | 404 |
+| Auktion eller användare finns inte, eller man får inte se auktionen | 404 |
 | E-posten finns redan, eller köparen har redan högsta budet | 409 |
 
 ## CI och driftsättning
@@ -358,7 +360,7 @@ På Render byggs API:et från `Dockerfile`. Containern lyssnar på `$PORT` (stan
 
 ## Kända avvikelser och begränsningar
 
-- `GET /api/auctions/{id}` visar `winnerId` för alla när auktionen är avslutad. Enligt `rules.md` ska vinnaren bara visas för säljaren och admin.
+- `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner, för alla. Enligt `rules.md` ska bara säljaren och admin se dem.
 - Det finns ingen endpoint där admin ser alla auktioner i alla statusar, som `rules.md` beskriver.
 - Sessioner ligger i processens minne, försvinner vid omstart och delas inte mellan instanser.
 - Det finns ingen begränsning av inloggningsförsök, ingen sessionsrotation och inget särskilt CSRF-skydd (cookien är `SameSite=Strict`). I produktion kräver cookien HTTPS.
