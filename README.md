@@ -4,6 +4,8 @@ Kursprojekt i **Test, integration, leverans**: ett REST-API för engelska auktio
 
 Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #37).
 
+**Driftsatt API:** https://simple-auctions-juye.onrender.com (driftsätts från `main`, se [CI och driftsättning](#ci-och-driftsättning)). Exempel: [`/health`](https://simple-auctions-juye.onrender.com/health) och [`/api/auctions`](https://simple-auctions-juye.onrender.com/api/auctions).
+
 ## Dokumentation
 
 | Fil | Innehåll |
@@ -356,7 +358,7 @@ Testresultat (`.trx`, JUnit, API-logg) och Gitleaks-rapporten sparas som artefak
 
 GitHub-secrets som behövs: `MYSQL_ROOT_PASSWORD`, `RENDER_DEPLOY_HOOK_URL`, `RENDER_API_KEY`. Variabler: `RENDER_SERVICE_ID`, `API_HEALTH_URL`.
 
-På Render byggs API:et från `Dockerfile`. Containern lyssnar på `$PORT` (standard `10000`). Connection string ges som miljövariabeln `ConnectionStrings__AuctionDatabase`.
+API:et är driftsatt på https://simple-auctions-juye.onrender.com. På Render byggs det från `Dockerfile`. Containern lyssnar på `$PORT` (standard `10000`). Connection string ges som miljövariabeln `ConnectionStrings__AuctionDatabase`.
 
 ## Kända avvikelser och begränsningar
 
