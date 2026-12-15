@@ -298,6 +298,29 @@
           "response": []
         },
         {
+          "name": "V-03 Ej startad auktion - utloggad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/auctions/{{auctionId}}"
+          },
+          "response": []
+        },
+        {
           "name": "Lista - ej startad syns inte",
           "event": [
             {
@@ -1376,6 +1399,29 @@
             "url": "{{BASE_URL}}/api/auctions/{{cancelledId}}/start"
           },
           "response": []
+        },
+        {
+          "name": "V-04 Avbruten auktion - säljaren",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const auction = pm.response.json();",
+                  "pm.test(\"Räknas inte som avslutad\", () => pm.expect(auction.ended).to.be.false);",
+                  "pm.test(\"Ingen vinnare\", () => pm.expect(auction.winnerId).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/auctions/{{cancelledId}}"
+          },
+          "response": []
         }
       ]
     },
@@ -1491,6 +1537,26 @@
             "method": "GET",
             "header": [],
             "url": "{{BASE_URL}}/api/auctions"
+          },
+          "response": []
+        },
+        {
+          "name": "V-05 Avbruten auktion - utloggad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{BASE_URL}}/api/auctions/{{cancelledId}}"
           },
           "response": []
         },

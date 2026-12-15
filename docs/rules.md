@@ -73,6 +73,9 @@ Vi säljer **begagnad elektronik**.
 | Avslutad   | Nu ≥ sluttid                    | Alla               |
 | Avbruten   | En admin har avbrutit auktionen | Säljaren och admin |
 
+- `GET /api/auctions/{id}` ger 404 för den som inte får se auktionen. 403 skulle avslöja att den finns.
+- `winnerId` i samma svar är `null` för alla utom säljaren och admin, och alltid `null` om auktionen inte är avslutad.
+
 ## Bud
 - Lägg bud: `POST /api/auctions/{id}/bids` med `{ "amount": 120 }`. Lyckat bud ger 201. Auktionen finns inte: 404.
 - Man måste vara inloggad för att buda.
