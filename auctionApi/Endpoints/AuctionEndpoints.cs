@@ -23,13 +23,21 @@ public static class AuctionEndpoints
                 _ => Results.BadRequest(new { message = "Invalid sort. Valid values are: ending, price, bids." })
             };
         });
-        group.MapGet("/{id:int}", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, HttpContext context, IAuctionRepository auctions,
+            IBidRepository bids, TimeProvider time) =>
         {
             var auction = await auctions.GetByIdAsync(id);
             if (auction is null) return Results.NotFound();
+
             int? viewerId = context.Session.GetInt32("UserId");
+            bool isAdmin = context.Session.GetInt32("AdminId") is not null;
+            bool isSellerOrAdmin = isAdmin || viewerId == auction.SellerId;
+            var status = AuctionRules.GetStatus(auction, time.GetUtcNow());
+
+            // 404 i stället för 403, så att det inte avslöjas att auktionen finns.
+            if (!AuctionRules.CanView(status, isSellerOrAdmin)) return Results.NotFound();
+
             var history = await bids.GetByAuctionAsync(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
@@ -43,9 +51,9 @@ public static class AuctionEndpoints
                 auction.EndTime,
                 auction.CancelledAt,
                 auction.SellerId,
-                ended,
+                ended = status == AuctionStatus.Ended,
                 currentPrice = highest?.Amount,
-                winnerId = ended ? highest?.BuyerId : null,
+                winnerId = AuctionRules.CanSeeWinner(status, isSellerOrAdmin) ? highest?.BuyerId : null,
                 bids = BidHistory.ToItems(history, viewerId)
             });
         });

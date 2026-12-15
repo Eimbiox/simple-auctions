@@ -68,6 +68,11 @@ Förutsättning: S har skapat en auktion med längd 7 dagar (S-02). Anteckna id:
 |---|---|---|---|---|
 | V-01 | Befintlig auktion | `GET /api/auctions/{id från T-04}` | 200, svaret innehåller namn, beskrivning, startpris, kategori, tider och `bids` | 200 ✅ |
 | V-02 | Auktionen finns inte | `GET /api/auctions/999999` | 404 | 404 ✅ |
+| V-03 | Ej startad, utloggad | Utloggad: `GET /api/auctions/{id}` på en auktion som inte är startad | 404 | 404 ✅ |
+| V-04 | Avbruten, säljaren | Som S: `GET /api/auctions/{id från T-06}` | 200, `ended` är `false` och `winnerId` är `null` | 200 ✅ |
+| V-05 | Avbruten, utloggad | Utloggad: `GET /api/auctions/{id från T-06}` | 404 | 404 ✅ |
+
+Att vinnaren bara visas för säljaren och admin när auktionen är avslutad går inte att testa via API:et, eftersom kortaste längden är en dag. Regeln täcks av enhetstestet `CanSeeWinner_ReturnsExpected` i `AuctionVisibilityTests`.
 
 <a id="lista-auktioner"></a>
 
