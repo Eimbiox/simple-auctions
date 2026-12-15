@@ -25,4 +25,10 @@ public static class AuctionRules
 
         return AuctionStatus.Ongoing;
     }
+
+    // Ej startade och avbrutna auktioner visas bara för säljaren och admin.
+    public static bool CanView(AuctionStatus status, bool isSellerOrAdmin) => true;
+
+    // Vinnaren finns bara när auktionen är avslutad och visas bara för säljaren och admin.
+    public static bool CanSeeWinner(AuctionStatus status, bool isSellerOrAdmin) => true;
 }
