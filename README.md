@@ -2,7 +2,7 @@
 
 Kursprojekt i **Test, integration, leverans**: ett REST-API för engelska auktioner med begagnad elektronik. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
 
-Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #37).
+Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #37, "Dölj vinnare och ej synliga auktioner").
 
 **Driftsatt API:** https://simple-auctions-juye.onrender.com (driftsätts från `main`, se [CI och driftsättning](#ci-och-driftsättning)). Exempel: [`/health`](https://simple-auctions-juye.onrender.com/health) och [`/api/auctions`](https://simple-auctions-juye.onrender.com/api/auctions).
 
