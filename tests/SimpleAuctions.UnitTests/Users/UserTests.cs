@@ -342,4 +342,130 @@ public class UserTests
         // Assert
         Assert.Empty(result);
     }
+
+    [Fact]
+    public async Task GetMyBidsAsync_ReturnsAuctionsBuyerHasBidOn()
+    {
+        // Arrange
+        var repo = Substitute.For<IUserRepository>();
+        var hasher = new PasswordHasher<User>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
+
+        
+        var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), null, 2);
+        var buyersBid = new Bid(1, 120, DateTimeOffset.UtcNow, 7, 1);
+
+        auctionRepo.GetAuctionsByBuyerIdAsync(7).Returns(new List<Auction> { auction });
+        bidRepo.GetByAuctionAsync(1).Returns(new List<Bid> { buyersBid });
+
+        // Act
+        var result = await service.GetMyBidsAsync(7);
+
+        // Assert
+        Assert.Single(result);
+        Assert.Equal(1, result[0].Id);
+        await auctionRepo.DidNotReceive().GetAllAuctionsBySellerIdAsync(Arg.Any<int>());
+    }
+
+    [Fact]
+    public async Task GetMyBidsAsync_ShowsHighestBid_WhenAuctionIsOngoing()
+    {
+        // Arrange
+        var repo = Substitute.For<IUserRepository>();
+        var hasher = new PasswordHasher<User>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
+
+        // pågående: köpare 7 budade 100, någon annan har budat över med 150
+        var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1), null, 2);
+        var highestBid = new Bid(2, 150, DateTimeOffset.UtcNow, 8, 1);
+        var buyersBid = new Bid(1, 100, DateTimeOffset.UtcNow, 7, 1);
+
+        auctionRepo.GetAuctionsByBuyerIdAsync(7).Returns(new List<Auction> { auction });
+        bidRepo.GetByAuctionAsync(1).Returns(new List<Bid> { highestBid, buyersBid });
+
+        // Act
+        var result = await service.GetMyBidsAsync(7);
+
+        // Assert
+        Assert.Equal(AuctionStatus.Ongoing, result[0].Status);
+        Assert.Equal(150, result[0].HighestBid);
+        Assert.Null(result[0].WinnerId);
+    }
+
+    [Fact]
+    public async Task GetMyBidsAsync_ShowsWinner_WhenAuctionHasEnded()
+    {
+        // Arrange
+        var repo = Substitute.For<IUserRepository>();
+        var hasher = new PasswordHasher<User>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
+
+        // avslutad igår, köpare 7 hade högsta budet och vann
+        var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-3), DateTimeOffset.UtcNow.AddDays(-1), null, 2);
+        var buyersBid = new Bid(2, 150, DateTimeOffset.UtcNow, 7, 1);
+        var lowerBid = new Bid(1, 100, DateTimeOffset.UtcNow, 8, 1);
+
+        auctionRepo.GetAuctionsByBuyerIdAsync(7).Returns(new List<Auction> { auction });
+        bidRepo.GetByAuctionAsync(1).Returns(new List<Bid> { buyersBid, lowerBid });
+
+        // Act
+        var result = await service.GetMyBidsAsync(7);
+
+        // Assert
+        Assert.Equal(AuctionStatus.Ended, result[0].Status);
+        Assert.Equal(150, result[0].HighestBid);
+        Assert.Equal(7, result[0].WinnerId);
+    }
+
+    [Fact]
+    public async Task GetMyBidsAsync_ShowsNoWinner_WhenBuyerLostTheAuction()
+    {
+        // Arrange
+        var repo = Substitute.For<IUserRepository>();
+        var hasher = new PasswordHasher<User>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
+
+        // avslutad igår, köpare 8 vann, köpare 7 förlorade
+        var auction = new Auction(1, "Mobil", "Begagnad", 100, "Mobiler", 3, DateTimeOffset.UtcNow.AddDays(-3), DateTimeOffset.UtcNow.AddDays(-1), null, 2);
+        var winningBid = new Bid(2, 150, DateTimeOffset.UtcNow, 8, 1);
+        var buyersBid = new Bid(1, 100, DateTimeOffset.UtcNow, 7, 1);
+
+        auctionRepo.GetAuctionsByBuyerIdAsync(7).Returns(new List<Auction> { auction });
+        bidRepo.GetByAuctionAsync(1).Returns(new List<Bid> { winningBid, buyersBid });
+
+        // Act
+        var result = await service.GetMyBidsAsync(7);
+
+        // Assert
+        Assert.Equal(AuctionStatus.Ended, result[0].Status);
+        Assert.Equal(150, result[0].HighestBid);
+        Assert.Null(result[0].WinnerId);
+    }
+
+    [Fact]
+    public async Task GetMyBidsAsync_ReturnsEmptyList_WhenBuyerHasNoBids()
+    {
+        // Arrange
+        var repo = Substitute.For<IUserRepository>();
+        var hasher = new PasswordHasher<User>();
+        var auctionRepo = Substitute.For<IAuctionRepository>();
+        var bidRepo = Substitute.For<IBidRepository>();
+        var service = new UserService(repo, hasher, auctionRepo, bidRepo, TimeProvider.System);
+
+        auctionRepo.GetAuctionsByBuyerIdAsync(7).Returns(new List<Auction>());
+
+        // Act
+        var result = await service.GetMyBidsAsync(7);
+
+        // Assert
+        Assert.Empty(result);
+    }
 }
