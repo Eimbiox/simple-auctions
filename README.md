@@ -1,6 +1,45 @@
 # Simple Auctions
 
-En liten startpunkt för kursprojektet i **Test, integration, leverans**. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
+Kursprojekt i **Test, integration, leverans**: ett REST-API för engelska auktioner med begagnad elektronik. C#/.NET 10 Minimal API, MySQL och explicita SQL-frågor med MySqlConnector. Strukturen följer [MovieAPI](https://github.com/no92one/MovieAPI) och kursguiderna om REST och sessionsinloggning.
+
+Affärsreglerna står i [docs/rules.md](docs/rules.md) och testplanen i [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md). README:n beskriver läget på grenen `Dev` (till och med PR #37, "Dölj vinnare och ej synliga auktioner").
+
+**Driftsatt API:** https://simple-auctions-juye.onrender.com (driftsätts från `main`, se [CI och driftsättning](#ci-och-driftsättning)). Exempel: [`/health`](https://simple-auctions-juye.onrender.com/health) och [`/api/auctions`](https://simple-auctions-juye.onrender.com/api/auctions).
+
+## Dokumentation
+
+| Fil | Innehåll |
+| --- | --- |
+| [docs/rules.md](docs/rules.md) | Affärsregler och statuskoder |
+| [docs/Testplan_Auktions_API.md](docs/Testplan_Auktions_API.md) | Risker, testnivåer, testdata och resultat |
+| [docs/testmanus-users.md](docs/testmanus-users.md) | Testmanus för användare, inloggning, admin, egna auktioner och bud |
+| [docs/testmanus-auctions.md](docs/testmanus-auctions.md) | Testmanus för att skapa, starta och lista auktioner |
+| [docs/testmanus-bids.md](docs/testmanus-bids.md) | Testmanus för bud och samtidiga bud |
+| [docs/utforskande-ibuzor.md](docs/utforskande-ibuzor.md) | Utforskande testning av bud, med fynd och åtgärder |
+
+## Struktur
+
+| Del | Ansvar |
+| --- | --- |
+| `auctionApi/Program.cs` | Konfiguration, DI, session, JSON (enums som text), felhantering och registrering av endpoints |
+| `auctionApi/Endpoints/` | HTTP, session, grundvalidering och statuskoder (`User`, `Auth`, `Admin`, `Auction`, `Bid`) |
+| `auctionApi/Services/` | Affärslogik som enhetstestas med mockade repositories: `UserService`, `AdminService`, `AuctionService` |
+| `auctionApi/Rules/` | Rena regler utan databas: `BidRules` (budregler), `AuctionRules` + `AuctionStatus` (status och vem som ser auktion och vinnare), `BidHistory` (anonym budhistorik) |
+| `auctionApi/Repositories/` | Parameteriserad SQL och mappning från MySQL, med interfaces i `Interfaces/` |
+| `auctionApi/Models/` | `User`, `Admin`, `Auction`, `AuctionSummary` och `Bid` som records |
+| `auctionApi/DTOs/` | Data in till API:et och svar utan lösenordshash eller budgivar-id |
+| `Database/` | `script.sql`, `test-script.sql`, `grants.sql` och `test-user.sh` (se ovan) |
+| `docker-compose.yml` | Lokal MySQL 8.4 som kör skripten första gången |
+| `Dockerfile` | Bygger API:et för driftsättning på Render |
+| `.github/workflows/` | `dotnet.yml` (CI) och `deploy.yml` (driftsättning) |
+| `tests/SimpleAuctions.UnitTests/` | xUnit + NSubstitute: budregler, budhistorik, auktionsstatus, synlighet, `AuctionService`, `AdminService`, användarvalidering |
+| `tests/SimpleAuctions.IntegrationTests/` | xUnit mot `simple_auctions_test`: användare, admin, auktioner, bud och samtidiga bud |
+| `tests/postman/` | API-tester för users, auctions och bids som körs med Newman i CI |
+| `docs/` | Regler, testplan, testmanus och utforskande testning |
+
+**Ett bud** går från `BidEndpoints` till `BidRepository.CreateAsync`. Repositoryn öppnar en transaktion och låser auktionsraden (`SELECT ... FOR UPDATE`), hämtar högsta budet och anropar `BidRules.Check`. Först om reglerna godkänner budet sparas det. Låset gör att samtidiga bud på samma auktion behandlas ett i taget.
+
+**Status** på en auktion lagras inte. Den räknas ut av `AuctionRules.GetStatus` från `start_time`, `end_time` och `cancelled_at`. `AuctionRules.CanView` och `CanSeeWinner` avgör vem som får se auktionen och vinnaren.
 
 ## Kom igång
 
@@ -100,8 +139,24 @@ Om API:et startar men alla anrop mot databasen ger `500`, stämmer troligen inte
 Från repots rot (databasen måste vara igång för integrationstesterna):
 
 ```bash
-dotnet test
+dotnet test                                    # alla tester
+dotnet test tests/SimpleAuctions.UnitTests     # bara enhetstester, ingen databas behövs
+dotnet test tests/SimpleAuctions.IntegrationTests
 ```
+
+Integrationstesterna läser connection string från user secrets (steg 6) eller från miljövariabeln `ConnectionStrings__AuctionDatabase`, som CI använder.
+
+Postman-collections i `tests/postman/` kan köras med Newman mot ett API som är igång på `http://localhost:5000`:
+
+```bash
+npm install -g newman@6
+for c in users auctions bids; do
+  newman run tests/postman/$c.postman_collection.json \
+    --env-var "baseUrl=http://localhost:5000" --env-var "BASE_URL=http://localhost:5000"
+done
+```
+
+Collectionerna är gjorda för en nyskapad testdatabas (se [Återställa databasen](#återställa-databasen)).
 
 ### Hantera containern
 
@@ -176,81 +231,140 @@ dotnet run --project auctionApi
 
 API:et kör på `http://localhost:5000` med den medföljande utvecklingsprofilen. Konfiguration kan också ges med miljövariabeln `ConnectionStrings__AuctionDatabase`. Inga riktiga anslutningsuppgifter ska checkas in.
 
-## Struktur
-
-| Del | Ansvar |
-| --- | --- |
-| `auctionApi/` | API-projektet (allt nedan utom `Database/`) |
-| `Program.cs` | Konfiguration, DI, session och registrering av endpoints |
-| `Models/` | User, Admin, Auction och Bid som records |
-| `DTOs/` | Data in till API:et och användarsvar utan lösenordshash |
-| `Endpoints/` | HTTP, session, grundvalidering och svar |
-| `Repositories/` | Parameteriserad SQL och mappning från MySQL |
-| `Services/` | Logik som kan enhetstestas med mockade repositories, t.ex. `AdminService` |
-| `Rules/BidRules.cs` | Budregler som kan testas utan databas |
-| `Database/script.sql` | Databas och tabeller |
-| `Database/test-script.sql` | Testdatabas med känd testdata |
-| `Database/grants.sql`, `Database/test-user.sh` | Databasanvändare för API:et respektive testerna |
-| `docker-compose.yml` | Startar MySQL och kör skripten ovan första gången |
-| `tests/` | Enhetstester, integrationstester och Postman-collections |
-
-En budläggning går från endpoint till BidRepository, som kontrollerar att auktionen finns, anropar `BidRules.Validate(amount)` och sparar budet. Budreglerna är avsiktligt ofullständiga: studenterna ska undersöka och vidareutveckla dem.
-
-## Databas och regler
+## Databas
 
 | Tabell | Kolumner |
 | --- | --- |
 | users | id, email (unik), password_hash |
 | admins | id, email (unik), password_hash |
-| auctions | id, name, end_time, seller_id |
+| auctions | id, name, description, start_price, category, duration_days, start_time, end_time, cancelled_at, seller_id |
 | bids | id, amount, time, buyer_id, auction_id |
 
-- **E-postadressen är användarnamnet.** Man registrerar sig och loggar in med e-post och lösenord. Det finns inget separat användarnamn. Startkoden använde redan e-post för inloggning, och uppgiften säger att ett fullständigt kontohanteringssystem inte ingår. E-posten är unik och görs om till små bokstäver utan mellanslag (`Trim().ToLowerInvariant()`) vid både registrering och inloggning.
-- Admin är ett eget konto i tabellen `admins` och loggar in på `POST /api/admin/login`. Admin-konton skapas i SQL-skriptet. Det går inte att bli admin via API:et.
-- Auktioner startar direkt och måste ha namn och en framtida sluttid.
-- Budregel att beloppet får ha högst två decimaler.
-- Inloggning krävs för att skapa auktioner och bud.
-- Alla tider lagras i UTC. Skicka `endTime` som ISO 8601 med `Z` eller explicit offset.
-- Säljare och köpare tas från sessionen. Budets tid sätts av servern.
-- Auktionens status härleds från tiden.
-- Det finns inga startpriser, reservationspriser, dolda bud, ändrings-/raderingsfunktioner eller alternativa auktionstyper.
+`start_time` och `end_time` är `NULL` tills säljaren startar auktionen. `cancelled_at` sätts när en admin avbryter den. Alla tider lagras i UTC.
 
-`GET /api/auctions/{id}` visar även `ended`, `currentPrice`, `winnerId` och `bids`. Pris är `null` före första budet och vinnare är `null` före avslut eller om bud saknas. Dessa värden lagras inte separat.
+Testdatabasen (`Database/test-script.sql`) innehåller:
+
+| Konto | E-post | Lösenord |
+| --- | --- | --- |
+| Admin | `admin@example.com` | `Admin123!` |
+| Säljare | `seller@example.com` | `Test123!` |
+| Köpare | `buyer@example.com` | `Test123!` |
+
+Den riktiga databasen (`script.sql`) har bara testadminen. Byt dess lösenord före driftsättning.
+
+## Regler i korthet
+
+Hela regelverket finns i [docs/rules.md](docs/rules.md).
+
+**Användare och roller**
+- E-posten är användarnamnet. Den måste vara giltig och unik, högst 254 tecken, och sparas med `Trim().ToLowerInvariant()`.
+- Lösenord: 8–128 tecken. Lösenord hashas med `PasswordHasher` och hash returneras aldrig.
+- Admin är ett eget konto i tabellen `admins` och loggar in på `POST /api/admin/login`. Det går inte att bli admin via API:et.
+- Sessionen sparar `UserId` för användare och `AdminId` för admin.
+
+**Auktioner**
+- Inloggade användare skapar auktioner med namn (1–200 tecken), beskrivning, startpris (minst 1 kr), kategori och längd (1–7 dagar).
+- Kategorier: `Mobiler`, `Datorer`, `Ljud`, `Spel`, `Kameror`, `Övrigt` (exakt stavning).
+- En ny auktion är **ej startad**. Säljaren startar den en gång med `POST /api/auctions/{id}/start`. Då blir starttiden "nu" och sluttiden starttid + längd.
+- Status: `NotStarted`, `Ongoing`, `Ended` eller `Cancelled`.
+- Admin kan avbryta en ej startad eller pågående auktion, men inte en avslutad.
+
+**Bud**
+- Man måste vara inloggad och får bara buda på pågående auktioner. Sluttiden är exklusiv.
+- Beloppet ska vara större än 0, högst 1 000 000 kr och ha högst två decimaler.
+- Första budet ska vara minst startpriset. Följande bud ska vara minst **20 kr** över högsta budet.
+- Man får inte buda på sin egen auktion (403) eller buda när man redan har högsta budet (409).
+- Budhistoriken är anonym: varje bud visar `amount`, `time` och `isMine`.
+- Högsta budet när tiden gått ut vinner. Avbrutna auktioner har ingen vinnare.
+- Vinnaren visas bara för säljaren och admin. Köparen ser att hen har vunnit i `GET /api/users/me/bids`.
+- Ej startade och avbrutna auktioner syns bara för säljaren och admin.
 
 ## Endpoints
 
-| Metod | URL | Funktion |
-| --- | --- | --- |
-| POST | /api/users | Registrera användare |
-| GET | /api/users/{id} | Visa egen användare (inloggning krävs) |
-| GET | /api/users/me/auctions | Visa egna auktioner, även ej startade och avbrutna (inloggning krävs) |
-| GET | /api/users/me/bids | Visa auktioner man har budat på, även avslutade och avbrutna (inloggning krävs) |
-| POST | /api/auth/login | Logga in |
-| GET | /api/auth/login | Kontrollera inloggning |
-| DELETE | /api/auth/login | Logga ut (både användare och admin) |
-| POST | /api/admin/login | Logga in som admin |
-| DELETE | /api/auth/login | Logga ut som admin (samma endpoint som för användare) |
-| POST | /api/admin/auctions/{id}/cancel | Avbryt auktion (admin krävs) |
-| GET | /api/auctions | Lista auktioner |
-| GET | /api/auctions/{id} | Visa auktion, bud och resultat |
-| POST | /api/auctions | Skapa auktion |
-| GET | /api/auctions/{id}/bids | Visa öppna bud |
-| POST | /api/auctions/{id}/bids | Lägg bud |
+| Metod | URL | Funktion | Inloggning |
+| --- | --- | --- | --- |
+| GET | /health | Health check (används vid driftsättning) | – |
+| POST | /api/users | Registrera användare | – |
+| GET | /api/users/{id} | Visa egen användare (403 för andras id) | användare |
+| GET | /api/users/me/auctions | Egna auktioner i alla statusar, med högsta bud och vinnare | användare |
+| GET | /api/users/me/bids | Auktioner man har budat på. Vinnaren visas bara om man själv vann | användare |
+| POST | /api/auth/login | Logga in som användare | – |
+| GET | /api/auth/login | Kontrollera inloggning | användare |
+| DELETE | /api/auth/login | Logga ut (både användare och admin) | – |
+| POST | /api/admin/login | Logga in som admin | – |
+| POST | /api/admin/auctions/{id}/cancel | Avbryt auktion | admin |
+| GET | /api/auctions | Lista pågående eller avslutade auktioner | – |
+| GET | /api/auctions/{id} | Visa auktion, aktuellt pris, vinnare och anonym budhistorik. Ej startade och avbrutna ger 404 för andra än säljaren och admin. Vinnaren visas bara för säljaren och admin | – |
+| POST | /api/auctions | Skapa auktion (ej startad) | användare |
+| POST | /api/auctions/{id}/start | Starta egen auktion | användare (säljaren) |
+| GET | /api/auctions/{id}/bids | Anonym budhistorik, högsta bud först | – |
+| POST | /api/auctions/{id}/bids | Lägg bud | användare |
 
-Exempel på request bodies:
+### Lista auktioner
+
+`GET /api/auctions` tar frivilliga query-parametrar som går att kombinera:
+
+| Parameter | Värden | Standard |
+| --- | --- | --- |
+| `status` | `ongoing`, `ended` | `ongoing` |
+| `category` | en av kategorierna | alla |
+| `sort` | `ending` (slutar först), `price` (lägst pris), `bids` (flest bud) | `ending` |
+
+Ej startade och avbrutna auktioner visas aldrig i listan. Varje rad visar `id`, `name`, `category`, `currentPrice` (högsta bud, annars startpris), `bidCount`, `endTime` och `status`. Ogiltiga värden ger 400.
+
+### Exempel på request bodies
+
+Registrering, inloggning och admin-inloggning:
 
 ```json
 { "email": "seller@example.test", "password": "DemoPassword123!" }
 ```
 
-Samma format används för registrering, inloggning och admin-inloggning. `email` är användarnamnet.
+Skapa auktion:
 
 ```json
-{ "name": "En gammal synt", "endTime": "2030-01-01T12:00:00Z" }
+{ "name": "En gammal synt", "description": "Fungerar, små repor", "startPrice": 500, "category": "Ljud", "durationDays": 7 }
 ```
 
-## Avgränsning
+Lägg bud:
 
-Sessionsinloggningen följer kursens pedagogiska exempel med `HttpContext.Session`. Lösenord hashats med ASP.NET Cores `PasswordHasher`, och hash returneras aldrig till klienten. Sessioner finns i processens minne, försvinner vid omstart och delas inte mellan instanser. Produktionsläge kräver HTTPS för cookien. Produktionsautentisering, sessionsrotation, CSRF-skydd och inloggningsbegränsning behöver behandlas före verklig användning. 
+```json
+{ "amount": 520 }
+```
 
-Vidareutveckla startpunkten med testning, dokumentation och små funktionella steg enligt projektuppgiften.
+### Statuskoder
+
+| Situation | Kod |
+| --- | --- |
+| Inte inloggad | 401 |
+| Saknar behörighet (inte admin, inte säljaren, bud på egen auktion) | 403 |
+| Bryter mot en regel (för lågt bud, ej pågående auktion, ogiltig längd) | 400 |
+| Auktion eller användare finns inte, eller man får inte se auktionen | 404 |
+| E-posten finns redan, eller köparen har redan högsta budet | 409 |
+
+## CI och driftsättning
+
+GitHub Actions (`.github/workflows/dotnet.yml`) körs vid push och pull request mot `main` och `Dev`. Jobben körs i ordning och ett fel stoppar resten:
+
+1. **Secret scan** med Gitleaks över hela historiken
+2. **Dependency scan**: `dotnet restore` fallerar på kända sårbarheter i NuGet-paket
+3. **SAST** med CodeQL (`security-extended`). Öppna larm fallerar jobbet.
+4. **Build och enhetstester**
+5. **Integrationstester** mot MySQL 8.4 i en tjänstecontainer
+6. **API-tester**: API:et startas och Postman-collectionerna körs med Newman
+7. **Deploy** (bara vid push till `main`): `deploy.yml` startar en deploy på Render via deploy hook, väntar tills den är `live` och kontrollerar att `/health` svarar 200
+
+Testresultat (`.trx`, JUnit, API-logg) och Gitleaks-rapporten sparas som artefakter.
+
+GitHub-secrets som behövs: `MYSQL_ROOT_PASSWORD`, `RENDER_DEPLOY_HOOK_URL`, `RENDER_API_KEY`. Variabler: `RENDER_SERVICE_ID`, `API_HEALTH_URL`.
+
+API:et är driftsatt på https://simple-auctions-juye.onrender.com. På Render byggs det från `Dockerfile`. Containern lyssnar på `$PORT` (standard `10000`). Connection string ges som miljövariabeln `ConnectionStrings__AuctionDatabase`.
+
+## Kända avvikelser och begränsningar
+
+- `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner, för alla. Enligt `rules.md` ska bara säljaren och admin se dem.
+- Det finns ingen endpoint där admin ser alla auktioner i alla statusar, som `rules.md` beskriver.
+- Sessioner ligger i processens minne, försvinner vid omstart och delas inte mellan instanser.
+- Det finns ingen begränsning av inloggningsförsök, ingen sessionsrotation och inget särskilt CSRF-skydd (cookien är `SameSite=Strict`). I produktion kräver cookien HTTPS.
+- Testadminens lösenord står i `script.sql` och måste bytas före verklig användning.
+- Prestanda- och lasttester ingår inte.
