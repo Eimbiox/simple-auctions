@@ -32,5 +32,7 @@ public static class AuctionRules
 
     // Vinnaren finns bara när auktionen är avslutad och visas bara för säljaren och admin.
     public static bool CanSeeWinner(AuctionStatus status, bool isSellerOrAdmin) =>
-        isSellerOrAdmin && status == AuctionStatus.Ended;
+        // Avsiktligt fel för demon
+        // isSellerOrAdmin && 
+        status == AuctionStatus.Ended;
 }
