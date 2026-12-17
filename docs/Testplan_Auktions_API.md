@@ -68,6 +68,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | 2026-12-15 | `b3ab83f` | Enhetstester | 129 / 0 | Lokal körning på `Dev` efter PR #37 |
 | 2026-12-15 | `b3ab83f` | Integrationstester | – | Inte körda lokalt (databasen var inte igång). Körs i CI. |
 | 2026-12-16 | `b3ab83f` | Kontroll av testerna (enhetstester) | 128 / 1, efter ångring 129 / 0 | Nikolai tog bort kontrollen av säljare och admin i `AuctionRules.CanSeeWinner`, så att alla såg vinnaren. 1 av 129 enhetstester blev rött: `CanSeeWinner_ReturnsExpected(Ended, false, false)`. Alla blev gröna när han ångrade ändringen. Upprepad lokalt 2026-12-17 med samma resultat. |
+| 2026-12-17 | `1bca121` | Enhet, integration och API (Newman) | Enhet 129 / 0, integration 34 / 0, Newman `bids` 33 / 0, `users` 140 / 0, `auctions` 74 / 0 | Lokal körning på grenen `feature/bids-visibility`. H03 och H05 var röda (200 i stället för 404) före åtgärden. |
 
 ### Identifierade avvikelser
 
@@ -81,7 +82,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | Användarnamn saknas och lösenord på 1 tecken godkänns | Åtgärdat: e-posten är användarnamnet (beslutat), lösenord 8–128 tecken |
 | Auktioner saknar beskrivning, startpris, kategori och start av säljaren | Åtgärdat: fälten i PR #3, start i PR #19. Se `docs/testmanus-auctions.md` |
 | `GET /api/auctions/{id}` visar vinnaren för alla, och ej startade och avbrutna auktioner för alla | Åtgärdat i PR #37: 404 för den som inte får se auktionen, vinnaren bara för säljaren och admin |
-| `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner | Öppen |
+| `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner | Åtgärdat: samma kontroll med `AuctionRules.CanView` som i PR #37. Postman H03–H05 i samlingen `bids` |
 | Det finns ingen endpoint där admin ser alla auktioner i alla statusar | Öppen |
 | Bud på en ej startad eller avbruten auktion ger 400 "not ongoing" och avslöjar att den finns, medan `GET /api/auctions/{id}` ger 404 (PR #37) | Beslutat: 400 behålls och står i `rules.md` (PR #39). Se avsnitt 5 |
 | Admin är en egen klass med egen tabell. | Beslutat 2026-11-30 |

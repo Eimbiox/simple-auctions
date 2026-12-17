@@ -63,7 +63,7 @@ Vi säljer **begagnad elektronik**.
   Auktionen finns inte, eller man får inte se den: 404.
 - Svaret visar auktionens fält, om den är avslutad (`ended`), aktuellt pris (`currentPrice`, högsta budet eller `null` utan bud),
   vinnare (`winnerId`, se [Status](#status)) och budhistoriken (`bids`).
-- `GET /api/auctions/{id}/bids` visar bara budhistoriken.
+- `GET /api/auctions/{id}/bids` visar bara budhistoriken, och samma regler för vem som får se auktionen gäller.
 - Budhistoriken sorteras med högsta budet först. Varje bud visar `amount`, `time` och `isMine` (om budet är den inloggades eget).
 - Säljaren och admin ser pris och bud även på en avbruten auktion, men ingen vinnare.
 
@@ -75,7 +75,7 @@ Vi säljer **begagnad elektronik**.
 | Avslutad   | Nu ≥ sluttid                    | Alla               |
 | Avbruten   | En admin har avbrutit auktionen | Säljaren och admin |
 
-- `GET /api/auctions/{id}` ger 404 för den som inte får se auktionen. 403 skulle avslöja att den finns.
+- `GET /api/auctions/{id}` och `GET /api/auctions/{id}/bids` ger 404 för den som inte får se auktionen. 403 skulle avslöja att den finns.
 - `winnerId` i samma svar är `null` för alla utom säljaren och admin, och alltid `null` om auktionen inte är avslutad.
 
 ## Bud
@@ -130,9 +130,7 @@ Vi säljer **begagnad elektronik**.
 | Köparen har redan högsta budet och försöker buda igen                             | 409 |
 
 ## Avvikelser i nuvarande kod
-Reglerna ovan beskriver hur det ska fungera. På `Dev` följer koden ännu inte reglerna i de här fallen:
-- `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner, för alla.
-  Enligt statustabellen ska bara säljaren och admin se dem. (`GET /api/auctions/{id}` följer regeln sedan PR #37.)
+Reglerna ovan beskriver hur det ska fungera. På `Dev` följer koden ännu inte reglerna i det här fallet:
 - Det finns ingen endpoint där admin ser alla auktioner i alla statusar.
 
 ## Möjliga förbättringar
