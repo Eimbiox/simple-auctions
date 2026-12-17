@@ -1,6 +1,7 @@
 using AuctionApi.DTOs;
 using AuctionApi.Repositories;
 using AuctionApi.Repositories.Interfaces;
+using AuctionApi.Rules;
 using AuctionApi.Services;
 
 namespace AuctionApi.Endpoints;
@@ -22,12 +23,21 @@ public static class AuctionEndpoints
                 _ => Results.BadRequest(new { message = "Invalid sort. Valid values are: ending, price, bids." })
             };
         });
-        group.MapGet("/{id:int}", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
+        group.MapGet("/{id:int}", async (int id, HttpContext context, IAuctionRepository auctions,
+            IBidRepository bids, TimeProvider time) =>
         {
             var auction = await auctions.GetByIdAsync(id);
             if (auction is null) return Results.NotFound();
+
+            int? viewerId = context.Session.GetInt32("UserId");
+            bool isAdmin = context.Session.GetInt32("AdminId") is not null;
+            bool isSellerOrAdmin = isAdmin || viewerId == auction.SellerId;
+            var status = AuctionRules.GetStatus(auction, time.GetUtcNow());
+
+            // 404 i stället för 403, så att det inte avslöjas att auktionen finns.
+            if (!AuctionRules.CanView(status, isSellerOrAdmin)) return Results.NotFound();
+
             var history = await bids.GetByAuctionAsync(id);
-            bool ended = DateTimeOffset.UtcNow >= auction.EndTime;
             var highest = history.FirstOrDefault();
             return Results.Ok(new
             {
@@ -41,10 +51,10 @@ public static class AuctionEndpoints
                 auction.EndTime,
                 auction.CancelledAt,
                 auction.SellerId,
-                ended,
+                ended = status == AuctionStatus.Ended,
                 currentPrice = highest?.Amount,
-                winnerId = ended ? highest?.BuyerId : null,
-                bids = history
+                winnerId = AuctionRules.CanSeeWinner(status, isSellerOrAdmin) ? highest?.BuyerId : null,
+                bids = BidHistory.ToItems(history, viewerId)
             });
         });
         group.MapPost("", async (CreateAuctionDto data, HttpContext context, AuctionService service) =>

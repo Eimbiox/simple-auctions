@@ -57,3 +57,4 @@ TestResult.xml
 nunit-*.xml
 .postman/
 /postman/
+.DS_Store

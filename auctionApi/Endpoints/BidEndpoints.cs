@@ -10,11 +10,7 @@ public static class BidEndpoints
     public static void MapBidEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/auctions/{id:int}/bids");
-        group.MapGet("", async (int id, IAuctionRepository auctions, IBidRepository bids) =>
-        {
-            if (await auctions.GetByIdAsync(id) is null) return Results.NotFound();
-            return Results.Ok(await bids.GetByAuctionAsync(id));
-        });
+        
         group.MapPost("", async (int id, CreateBidDto data, HttpContext context, IBidRepository repository) =>
         {
             int? buyerId = context.Session.GetInt32("UserId");
@@ -35,6 +31,22 @@ public static class BidEndpoints
                 return Results.Json(new { message = result.Error.Message }, statusCode: statusCode);
             }
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
+        });
+        group.MapGet("", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids,
+            TimeProvider time) =>
+        {
+            var auction = await auctions.GetByIdAsync(id);
+            if (auction is null) return Results.NotFound();
+
+            int? viewerId = context.Session.GetInt32("UserId");
+            bool isAdmin = context.Session.GetInt32("AdminId") is not null;
+            bool isSellerOrAdmin = isAdmin || viewerId == auction.SellerId;
+            var status = AuctionRules.GetStatus(auction, time.GetUtcNow());
+
+            // Samma regel som GET /api/auctions/{id}: 404 i stället för 403, så att det inte avslöjas att auktionen finns.
+            if (!AuctionRules.CanView(status, isSellerOrAdmin)) return Results.NotFound();
+
+            return Results.Ok(BidHistory.ToItems(await bids.GetByAuctionAsync(id), viewerId));
         });
     }
 }
