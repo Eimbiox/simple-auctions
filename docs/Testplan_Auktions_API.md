@@ -42,7 +42,7 @@ Vi testar varje regel på den lägsta nivå som kan upptäcka felet.
   7. Driftsättning till Render, bara vid push till `main`. Efter deployen kontrolleras att `/health` svarar 200.
 
   Testresultat (`.trx`, JUnit och API-logg) sparas som artefakter i varje körning.
-- **Kontroll av testerna:** vi ändrar medvetet en regel och visar att ett test misslyckas.
+- **Kontroll av testerna:** vi ändrar medvetet en regel och visar att ett test misslyckas. Se resultatet i avsnitt 4.
 - **Misslyckade tester:** vi avgör om felet ligger i kod, test, testdata eller miljö. Rättade fel får ett regressionstest.
 
 ## 3. Testdata och testmiljö
@@ -67,6 +67,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | 2026-12-08 | – | API (Newman, bids) | 23 / 0 assertions (19 requests) | Omkörning efter åtgärdade budfynd, se `docs/utforskande-ibuzor.md` |
 | 2026-12-15 | `b3ab83f` | Enhetstester | 129 / 0 | Lokal körning på `Dev` efter PR #37 |
 | 2026-12-15 | `b3ab83f` | Integrationstester | – | Inte körda lokalt (databasen var inte igång). Körs i CI. |
+| 2026-12-17 | `b3ab83f` | Kontroll av testerna (enhetstester) | 128 / 1, efter ångring 129 / 0 | Nikolai tog bort kontrollen av säljare och admin i `AuctionRules.CanSeeWinner`, så att alla såg vinnaren. 1 av 129 enhetstester blev rött: `CanSeeWinner_ReturnsExpected(Ended, false, false)`. Alla blev gröna när han ångrade ändringen. Upprepad lokalt 2026-12-17 med samma resultat. |
 
 ### Identifierade avvikelser
 
@@ -82,7 +83,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | `GET /api/auctions/{id}` visar vinnaren för alla, och ej startade och avbrutna auktioner för alla | Åtgärdat i PR #37: 404 för den som inte får se auktionen, vinnaren bara för säljaren och admin |
 | `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner | Öppen |
 | Det finns ingen endpoint där admin ser alla auktioner i alla statusar | Öppen |
-| Bud på en ej startad eller avbruten auktion ger 400 "not ongoing" och avslöjar att den finns, medan `GET /api/auctions/{id}` ger 404 (PR #37) | Öppen, beslut krävs. Se avsnitt 5 |
+| Bud på en ej startad eller avbruten auktion ger 400 "not ongoing" och avslöjar att den finns, medan `GET /api/auctions/{id}` ger 404 (PR #37) | Beslutat: 400 behålls och står i `rules.md` (PR #39). Se avsnitt 5 |
 | Admin är en egen klass med egen tabell. | Beslutat 2026-11-30 |
 
 ### Kvarvarande begränsningar och risker
@@ -115,13 +116,11 @@ Regeln ändrades i `docs/rules.md` den 27 november 2026 (commit `15eabd1`): "min
 
 Vid en genomgång av `Dev` jämfördes testplan, README och `rules.md` mot koden. Flera underlag var inaktuella: testplanen listade fynd som "Att bekräfta" fast de var åtgärdade, och README saknade nya endpoints, CI-steg och deploy. De rättades i PR #38 (README), #39 (rules.md) och #40 (testplan).
 
-En avvikelse som fortfarande är öppen: sedan PR #37 säger `rules.md` att `GET /api/auctions/{id}` ger 404 för ej startade och avbrutna auktioner, så att det inte avslöjas att de finns. Bud-endpointen svarar däremot fortfarande 400 ("The auction is not ongoing.") på en ej startad auktion, och vårt API-test B10 förväntar sig just det. Ett bud avslöjar alltså att en dold auktion finns. Regler, kod och test är inte samstämmiga här.
+En avvikelse som vi hittade: sedan PR #37 säger `rules.md` att `GET /api/auctions/{id}` ger 404 för ej startade och avbrutna auktioner, så att det inte avslöjas att de finns. Bud-endpointen svarar däremot fortfarande 400 ("The auction is not ongoing.") på en ej startad auktion, och vårt API-test B10 förväntar sig just det. Ett bud avslöjar alltså att en dold auktion finns. Regler, kod och test var inte samstämmiga här, eftersom reglerna inte sa vad bud-endpointen ska svara för en dold auktion.
 
-**Beslut: inte fattat.** Gruppen väljer mellan två vägar:
-1. Bud-endpointen ger 404 för ej startade och avbrutna auktioner, och B10 (Postman, `docs/testmanus-bids.md`) uppdateras.
-2. Regeln justeras så att 400 vid bud på en ej startad auktion är avsiktligt, och det står i `rules.md` att bud-endpointen inte döljer auktionen.
+Vi hade två vägar: ändra bud-endpointen till 404 och uppdatera B10, eller behålla 400 och skriva det i reglerna.
 
-Tills beslutet är fattat står avvikelsen som öppen i tabellen i avsnitt 4.
+**Beslut: vi behåller 400.** Bud på en ej startad eller avbruten auktion ger 400 ("The auction is not ongoing."), även för den som inte får se auktionen. Det står nu i `rules.md` (PR #39). Koden och B10 är oförändrade, och regler, kod och test är samstämmiga igen.
 
 ### Hur vi kontrollerade AI-genererad kod och tester
 
@@ -132,4 +131,4 @@ Tills beslutet är fattat står avvikelsen som öppen i tabellen i avsnitt 4.
   - Ett förslag på en `.git/info/exclude`-regel (`postman/`) dolde även `tests/postman`. Det upptäcktes när `git status` inte visade filerna, och rättades till `/postman/`.
   - I utforskande-dokumentet hade två Postman-fall (B04 och B05) bytt plats. Det upptäcktes när dokumentet jämfördes mot samlingen.
   - Ett Newman-jobb i CI (PR #24) föll eftersom samlingen inte matchade API-logiken. Felet låg i testdatan, inte i koden.
-- **Samstämmiga underlag kan dela ett felaktigt antagande.** Exemplet med 404 mot 400 ovan visar det: koden, testet B10 och budreglerna var överens om 400, men PR #37 införde principen att dolda auktioner ger 404, och den har bud-endpointen inte följt med i.
+- **Samstämmiga underlag kan dela ett felaktigt antagande.** Exemplet med 404 mot 400 ovan visar det: koden, testet B10 och budreglerna var överens om 400, men PR #37 införde principen att dolda auktioner ger 404, och reglerna sa inget om bud-endpointen förrän vi beslutade att behålla 400.
