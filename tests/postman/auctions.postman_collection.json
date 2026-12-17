@@ -1634,6 +1634,10 @@
   ],
   "variable": [
     {
+      "key": "BASE_URL",
+      "value": "http://localhost:5000"
+    },
+    {
       "key": "auctionId",
       "value": ""
     },
