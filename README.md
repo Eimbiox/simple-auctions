@@ -305,7 +305,7 @@ Hela regelverket finns i [docs/rules.md](docs/rules.md).
 | GET | /api/auctions/{id} | Visa auktion, aktuellt pris, vinnare och anonym budhistorik. Ej startade och avbrutna ger 404 för andra än säljaren och admin. Vinnaren visas bara för säljaren och admin | – |
 | POST | /api/auctions | Skapa auktion (ej startad) | användare |
 | POST | /api/auctions/{id}/start | Starta egen auktion | användare (säljaren) |
-| GET | /api/auctions/{id}/bids | Anonym budhistorik, högsta bud först | – |
+| GET | /api/auctions/{id}/bids | Anonym budhistorik, högsta bud först. Ej startade och avbrutna ger 404 för andra än säljaren och admin | – |
 | POST | /api/auctions/{id}/bids | Lägg bud | användare |
 
 ### Lista auktioner
@@ -370,7 +370,6 @@ API:et är driftsatt på https://simple-auctions-juye.onrender.com. På Render b
 
 ## Kända avvikelser och begränsningar
 
-- `GET /api/auctions/{id}/bids` visar budhistoriken även för ej startade och avbrutna auktioner, för alla. Enligt `rules.md` ska bara säljaren och admin se dem.
 - Det finns ingen endpoint där admin ser alla auktioner i alla statusar, som `rules.md` beskriver.
 - Sessioner ligger i processens minne, försvinner vid omstart och delas inte mellan instanser.
 - Det finns ingen begränsning av inloggningsförsök, ingen sessionsrotation och inget särskilt CSRF-skydd (cookien är `SameSite=Strict`). I produktion kräver cookien HTTPS.

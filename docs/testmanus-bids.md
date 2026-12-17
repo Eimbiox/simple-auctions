@@ -72,6 +72,11 @@ Förutsättning: S-01 till S-06 är gjorda. Köparen är inloggad.
 |---|---|---|---|---|
 | B06 | Auktionen finns inte | `POST /api/auctions/99999/bids`, `{"amount": 120.00}` | 404 | 404 ✅ |
 | B10 | Auktionen är inte startad (fynd 4) | Som säljaren: skapa en andra auktion och starta den inte. Anteckna `id` som `unstartedAuctionId`. Som köparen: `{"amount": 120.00}` på den. | 400, meddelandet innehåller "not ongoing" | 400 ✅ |
+| H03 | Budhistorik på ej startad auktion, köparen | Som köparen: `GET /api/auctions/{unstartedAuctionId}/bids` | 404 (köparen får inte se auktionen) | 404 ✅ (200 före åtgärden) |
+| H04 | Budhistorik på ej startad auktion, säljaren | Som säljaren: `GET /api/auctions/{unstartedAuctionId}/bids` | 200 och en tom lista | 200 ✅ |
+| H05 | Budhistorik på ej startad auktion, utloggad | Efter "Log out Buyer" och B09: `GET /api/auctions/{unstartedAuctionId}/bids` på `127.0.0.1` | 404 | 404 ✅ (200 före åtgärden) |
+
+B10 ger 400 och inte 404, fast köparen inte får se auktionen. Det är ett beslut, se `docs/rules.md` under Bud.
 
 <a id="samtidiga-bud"></a>
 
@@ -98,4 +103,4 @@ Alla fynd har ett rött test först (TDD). Fullständig lista per fynd finns i `
 | API | `tests/postman/bids.postman_collection.json` (Newman) | Statuskoder och felmeddelanden enligt tabellerna ovan. |
 
 ## Sammanfattning av körning
-Newman 2026-12-08: 19 requests, 23 assertions, 0 failed. Samma samling körs i CI i Newman-jobbet.
+Newman 2026-12-08: 19 requests, 23 assertions, 0 failed. Newman 2026-12-17 med H03–H05: 24 requests, 33 assertions, 0 failed (2 röda före åtgärden). Samma samling körs i CI i Newman-jobbet.

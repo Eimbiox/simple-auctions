@@ -807,6 +807,67 @@
           ]
         },
         {
+          "name": "H03 Bid history on not started auction as buyer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlB}}/api/auctions/{{unstartedAuctionId}}/bids",
+              "host": [
+                "{{baseUrlB}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{unstartedAuctionId}}",
+                "bids"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 404, the buyer may not see a not started auction\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H04 Bid history on not started auction as seller",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auctions/{{unstartedAuctionId}}/bids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{unstartedAuctionId}}",
+                "bids"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200, the seller sees the own auction\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No bids yet\", () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Log out Buyer",
           "request": {
             "method": "DELETE",
@@ -879,6 +940,36 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Expected status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "H05 Bid history on not started auction when logged out",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrlB}}/api/auctions/{{unstartedAuctionId}}/bids",
+              "host": [
+                "{{baseUrlB}}"
+              ],
+              "path": [
+                "api",
+                "auctions",
+                "{{unstartedAuctionId}}",
+                "bids"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 404 when logged out\", () => pm.response.to.have.status(404));"
                 ]
               }
             }
