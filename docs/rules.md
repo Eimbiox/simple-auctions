@@ -65,6 +65,7 @@ Vi säljer **begagnad elektronik**.
   vinnare (`winnerId`, se [Status](#status)) och budhistoriken (`bids`).
 - `GET /api/auctions/{id}/bids` visar bara budhistoriken.
 - Budhistoriken sorteras med högsta budet först. Varje bud visar `amount`, `time` och `isMine` (om budet är den inloggades eget).
+- Säljaren och admin ser pris och bud även på en avbruten auktion, men ingen vinnare.
 
 ## Status
 | Status     | När                             | Vem ser den        |
