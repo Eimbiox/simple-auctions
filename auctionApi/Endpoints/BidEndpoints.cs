@@ -32,10 +32,20 @@ public static class BidEndpoints
             }
             return Results.Created($"/api/auctions/{id}/bids", result.Bid);
         });
-        group.MapGet("", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids) =>
+        group.MapGet("", async (int id, HttpContext context, IAuctionRepository auctions, IBidRepository bids,
+            TimeProvider time) =>
         {
-            if (await auctions.GetByIdAsync(id) is null) return Results.NotFound();
+            var auction = await auctions.GetByIdAsync(id);
+            if (auction is null) return Results.NotFound();
+
             int? viewerId = context.Session.GetInt32("UserId");
+            bool isAdmin = context.Session.GetInt32("AdminId") is not null;
+            bool isSellerOrAdmin = isAdmin || viewerId == auction.SellerId;
+            var status = AuctionRules.GetStatus(auction, time.GetUtcNow());
+
+            // Samma regel som GET /api/auctions/{id}: 404 i stället för 403, så att det inte avslöjas att auktionen finns.
+            if (!AuctionRules.CanView(status, isSellerOrAdmin)) return Results.NotFound();
+
             return Results.Ok(BidHistory.ToItems(await bids.GetByAuctionAsync(id), viewerId));
         });
     }
