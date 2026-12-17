@@ -65,7 +65,7 @@ jobs:
           echo "Health-endpoint: HTTP $code"
           test "$code" = 200
           
-      - name: Smoke test: API och databas svarar
+      - name: "Smoke test: API och databas svarar"
         env:
           API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
         run: |
