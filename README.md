@@ -90,14 +90,20 @@ API:et och testerna har alltså **var sin databasanvändare**. Om testerna av mi
 5. Sätt connection string för **API:et**. Den ska peka på `simple_auctions` med `auctionuser`. Lösenordet ska vara samma som `MYSQL_PASSWORD` i `.env`:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=samma-som-MYSQL_PASSWORD;" --project auctionApi
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions;User ID=auctionuser;Password=<DITT_MYSQL_PASSWORD>;" --project auctionApi
 ```
+
+> [!WARNING]
+> **Byt ut `<DITT_MYSQL_PASSWORD>`** mot värdet på `MYSQL_PASSWORD` i din `.env`, och ta bort `<` och `>`. Om du kör kommandot som det står blir platshållaren ditt lösenord.
 
 6. Sätt connection string för **integrationstesterna**. Nyckeln heter samma sak (`ConnectionStrings:AuctionDatabase`), eftersom repositoryn letar efter just det namnet, men den ska peka på `simple_auctions_test` med `test_auction_user`. Lösenordet ska vara samma som `MYSQL_TEST_PASSWORD` i `.env`:
 
 ```bash
-dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions_test;User ID=test_auction_user;Password=samma-som-MYSQL_TEST_PASSWORD;" --project tests/SimpleAuctions.IntegrationTests
+dotnet user-secrets set "ConnectionStrings:AuctionDatabase" "Server=localhost;Port=3306;Database=simple_auctions_test;User ID=test_auction_user;Password=<DITT_MYSQL_TEST_PASSWORD>;" --project tests/SimpleAuctions.IntegrationTests
 ```
+
+> [!WARNING]
+> **Byt ut `<DITT_MYSQL_TEST_PASSWORD>`** mot värdet på `MYSQL_TEST_PASSWORD` i din `.env`, och ta bort `<` och `>`. Annars failar integrationstesterna med `Access denied for user 'test_auction_user'`.
 
 7. **Kontrollera** att varje projekt pekar på rätt databas:
 
@@ -107,6 +113,8 @@ dotnet user-secrets list --project tests/SimpleAuctions.IntegrationTests   # ska
 ```
 
 ⚠️ Om API:et visar `simple_auctions_test` har testsecreten hamnat i fel projekt. Då pratar API:et med testdatabasen. Kör steg 5 igen.
+
+⚠️ Om någon av dem visar `Password=<DITT_...>` har platshållaren inte bytts ut. Kör steg 5 eller 6 igen med ditt riktiga lösenord från `.env`.
 
 8. **Kontrollera att lösenorden stämmer.** Logga in i databasen som respektive användare. Du får frågan `Enter password:`. Skriv lösenordet från `.env` (det syns inte när du skriver):
 
@@ -124,7 +132,7 @@ docker exec -it simple-auctions-mysql mysql -u test_auction_user -p -e "SELECT e
 | `Access denied for user ...` | ❌ fel lösenord. Jämför med `.env`. Om du har ändrat `.env` efter att databasen skapades, se [Återställa databasen](#återställa-databasen). |
 | `the input device is not a TTY` | du kör Git Bash. Lägg till `winpty` först: `winpty docker exec -it ...` |
 
-Kontrollera sedan att **secreten** har samma lösenord. Det gör du genom att köra integrationstesterna (`dotnet test`, se nedan). Om de är gröna stämmer testernas secret. Om de failar med `Access denied`, kör steg 6 igen.
+Kontrollera sedan att **secreten** har samma lösenord. Det gör du genom att köra integrationstesterna (`dotnet test`, se nedan). Om de är gröna stämmer testernas secret. Om de failar med `Access denied`, kontrollera med steg 7 att platshållaren har bytts ut, och kör sedan steg 6 igen.
 
 9. Starta API:et:
 
