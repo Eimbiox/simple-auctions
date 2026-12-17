@@ -82,6 +82,8 @@ Vi säljer **begagnad elektronik**.
 - Lägg bud: `POST /api/auctions/{id}/bids` med `{ "amount": 120 }`. Lyckat bud ger 201. Auktionen finns inte: 404.
 - Man måste vara inloggad för att buda.
 - Man kan bara buda på pågående auktioner.
+- Bud på en ej startad eller avbruten auktion ger 400 ("The auction is not ongoing."), även för den som inte får se auktionen.
+  Bud-endpointen döljer alltså inte att auktionen finns, till skillnad från `GET /api/auctions/{id}` som ger 404. Det är ett medvetet beslut.
 - Bud som kommer in exakt på sluttiden eller senare nekas.
 - Beloppet måste anges. Saknas det ger det 400, det tolkas inte som 0.
 - Beloppet måste vara större än 0, får ha högst två decimaler och vara högst 1 000 000 kr.
