@@ -67,7 +67,7 @@ Fylls i efter varje testomgång. Varje push och pull request mot `Dev` och `main
 | 2026-12-08 | – | API (Newman, bids) | 23 / 0 assertions (19 requests) | Omkörning efter åtgärdade budfynd, se `docs/utforskande-ibuzor.md` |
 | 2026-12-15 | `b3ab83f` | Enhetstester | 129 / 0 | Lokal körning på `Dev` efter PR #37 |
 | 2026-12-15 | `b3ab83f` | Integrationstester | – | Inte körda lokalt (databasen var inte igång). Körs i CI. |
-| 2026-12-17 | `b3ab83f` | Kontroll av testerna (enhetstester) | 128 / 1, efter ångring 129 / 0 | Nikolai tog bort kontrollen av säljare och admin i `AuctionRules.CanSeeWinner`, så att alla såg vinnaren. 1 av 129 enhetstester blev rött: `CanSeeWinner_ReturnsExpected(Ended, false, false)`. Alla blev gröna när han ångrade ändringen. Upprepad lokalt 2026-12-17 med samma resultat. |
+| 2026-12-16 | `b3ab83f` | Kontroll av testerna (enhetstester) | 128 / 1, efter ångring 129 / 0 | Nikolai tog bort kontrollen av säljare och admin i `AuctionRules.CanSeeWinner`, så att alla såg vinnaren. 1 av 129 enhetstester blev rött: `CanSeeWinner_ReturnsExpected(Ended, false, false)`. Alla blev gröna när han ångrade ändringen. Upprepad lokalt 2026-12-17 med samma resultat. |
 
 ### Identifierade avvikelser
 
