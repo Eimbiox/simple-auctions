@@ -64,3 +64,15 @@ jobs:
             --output /dev/null --write-out '%{http_code}' "$API_HEALTH_URL")
           echo "Health-endpoint: HTTP $code"
           test "$code" = 200
+          
+      - name: "Smoke test: API och databas svarar"
+        env:
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+        run: |
+          base="${API_HEALTH_URL%/health}"
+          for path in "/" "/api/auctions"; do
+            code=$(curl --silent --show-error --max-time 30 \
+              --output /dev/null --write-out '%{http_code}' "$base$path")
+            echo "GET $path: HTTP $code"
+            test "$code" = 200
+          done
